@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-import { getFirestore, doc, getDocFromServer } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { getFirestore, doc, getDocFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyATebSC3BCAlTVUO_ybyg1OoIdqgBlxFBc",
@@ -22,7 +22,15 @@ export async function assignedSchool(user) {
     const token = await user.getIdTokenResult();
     if (token.signInProvider !== 'google.com') return null;
     const assignment = await getDocFromServer(doc(db, 'schoolStaff', user.email));
-    return assignment.data()?.school || null;
+    const linked = assignment.data()?.school;
+    const personalRef = doc(db, 'workspaces', user.uid);
+    const personal = await getDocFromServer(personalRef);
+    const personalName = personal.data()?.school;
+    if (linked && !(personalName && location.search === '?personal')) {
+        return { name: linked, ref: doc(db, 'schools', linked, 'data', 'schedule'), personalAvailable: !!personalName };
+    }
+    if (personalName) return { name: personalName, ref: doc(personalRef, 'data', 'schedule'), linkedAvailable: !!linked };
+    return null;
 }
 
 const loginButton = document.getElementById('google-login');
@@ -39,8 +47,9 @@ if (loginButton) {
                 location.replace('index.html');
                 return;
             }
-            await signOut(auth);
-            status.textContent = '학교 담당자로 등록된 계정을 선택해 주세요.';
+            document.getElementById('new-workspace').hidden = false;
+            document.getElementById('workspace-name').focus();
+            status.textContent = user.email + ' 계정으로 로그인했습니다.';
         } catch (error) {
             status.textContent = error.code === 'auth/popup-closed-by-user'
                 ? '로그인을 취소했습니다.'
@@ -50,3 +59,19 @@ if (loginButton) {
         }
     });
 }
+
+document.getElementById('new-workspace')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const user = auth.currentUser;
+    const name = document.getElementById('workspace-name').value.trim();
+    if (!name || !user) return;
+    const ref = doc(db, 'workspaces', user.uid);
+    try {
+        await runTransaction(db, async tx => {
+            if (!(await tx.get(ref)).exists()) tx.set(ref, { school: name });
+        });
+        location.replace('index.html');
+    } catch {
+        document.getElementById('login-status').textContent = '새 시간표를 만들지 못했습니다. 다시 시도해 주세요.';
+    }
+});

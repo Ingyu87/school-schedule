@@ -6,7 +6,7 @@ let latestWrite = 0;
 
 async function initFirebase() {
     const { auth, db, assignedSchool, onAuthStateChanged } = await import('./auth.js');
-    const { doc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+    const { onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
     await auth.authStateReady();
     const user = auth.currentUser;
     const school = await assignedSchool(user);
@@ -22,9 +22,15 @@ async function initFirebase() {
             location.replace('login.html');
         }
     });
-    document.getElementById('school-name-display').textContent = school;
-    document.title = school + ' 스마트 스케줄러';
-    scheduleRef = doc(db, 'schools', school, 'data', 'schedule');
+    document.getElementById('school-name-display').textContent = school.name;
+    document.title = school.name + ' 스마트 스케줄러';
+    const alternate = document.getElementById('alternate-schedule');
+    if (school.personalAvailable || school.linkedAvailable) {
+        alternate.href = school.personalAvailable ? '?personal' : 'index.html';
+        alternate.textContent = school.personalAvailable ? '별도로 만든 시간표' : '연결된 기존 시간표';
+        alternate.hidden = false;
+    }
+    scheduleRef = school.ref;
     unsubscribeSchedule = onSnapshot(scheduleRef, { includeMetadataChanges: true }, snapshot => {
         if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
         const data = snapshot.data();

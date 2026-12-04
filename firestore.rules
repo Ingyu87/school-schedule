@@ -6,6 +6,19 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true;
     }
+    match /workspaces/{uid} {
+      function owner() {
+        return googleStaff() && request.auth.uid == uid;
+      }
+      allow get: if owner();
+      allow create: if owner() && request.resource.data.keys().hasOnly(['school'])
+        && request.resource.data.school is string
+        && request.resource.data.school.size() > 0 && request.resource.data.school.size() <= 80;
+      match /data/schedule {
+        allow get, create, update: if owner()
+          && exists(/databases/$(database)/documents/workspaces/$(uid));
+      }
+    }
     match /schoolStaff/{email} {
       allow get: if googleStaff() && request.auth.token.email == email;
     }
