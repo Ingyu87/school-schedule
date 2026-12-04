@@ -55,6 +55,10 @@ async function initFirebase() {
             showSync(data?._lastSaved ? 'saved' : 'ready', data?._lastSaved);
         refreshSharedState();
         document.body.style.visibility = '';
+        if (!school.guest && new URLSearchParams(location.search).has('setup')) {
+            history.replaceState(null, '', location.pathname);
+            configureRoom();
+        }
     }, () => {
         scheduleReady = false;
         document.body.hidden = true;

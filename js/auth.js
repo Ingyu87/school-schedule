@@ -40,6 +40,11 @@ export async function assignedSchool(user) {
 
 const loginButton = document.getElementById('google-login');
 if (loginButton) {
+    if (new URLSearchParams(location.search).has('setup')) {
+        document.getElementById('join-room').hidden = true;
+        loginButton.textContent = 'Google 로그인 후 공동 비밀번호 설정';
+        document.getElementById('first-setup').parentElement.textContent = '담당자 계정으로 로그인하면 학교명과 공동 비밀번호를 설정할 수 있습니다.';
+    }
     loginButton.addEventListener('click', async () => {
         loginButton.disabled = true;
         const status = document.getElementById('login-status');
@@ -75,7 +80,7 @@ document.getElementById('new-workspace')?.addEventListener('submit', async event
         await runTransaction(db, async tx => {
             if (!(await tx.get(ref)).exists()) tx.set(ref, { school: name });
         });
-        location.replace('index.html');
+        location.replace('index.html' + location.search);
     } catch {
         document.getElementById('login-status').textContent = '새 시간표를 만들지 못했습니다. 다시 시도해 주세요.';
     }
@@ -98,6 +103,6 @@ document.getElementById('join-room')?.addEventListener('submit', async event => 
         location.replace('index.html');
     } catch (error) {
         document.getElementById('login-status').textContent = error.code === 'functions/resource-exhausted'
-            ? '시도 횟수를 초과했습니다. 10분 뒤 다시 시도해 주세요.' : '접속하지 못했습니다. 학교명과 비밀번호를 확인해 주세요.';
+            ? '시도 횟수를 초과했습니다. 10분 뒤 다시 시도해 주세요.' : '학교명과 공동 비밀번호를 확인해 주세요. 공동 비밀번호를 아직 정하지 않았다면 담당자가 먼저 설정해야 합니다.';
     } finally { button.disabled = false; }
 });
