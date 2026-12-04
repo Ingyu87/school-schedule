@@ -11,7 +11,6 @@
 - 👨‍🏫 **교과전담 시간표**: 전담 교사별 수업 배정 및 시간표 관리
 - 📅 **학급 시간표**: 학급별 시간표 편집 및 자동 채우기 기능
 - ☁️ **클라우드 저장**: Firebase Firestore를 통한 실시간 데이터 동기화
-- 💾 **로컬 저장**: Firebase 미설정 시 localStorage 자동 백업
 - 📊 **엑셀 내보내기**: 시간표를 Excel 파일로 다운로드
 
 ## 프로젝트 구조
@@ -37,39 +36,9 @@ python -m http.server 5000
 
 브라우저에서 `http://localhost:5000` 접속
 
-## Firebase 설정 (선택사항)
+## 학교 담당자 등록
 
-Firebase 없이도 localStorage로 동작합니다. 실시간 동기화가 필요한 경우:
-
-1. [Firebase Console](https://console.firebase.google.com/)에서 프로젝트 생성
-
-2. Firestore Database 활성화
-
-3. `index.html`에서 Firebase 설정 업데이트:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
-};
-```
-
-### Firestore 보안 규칙
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /artifacts/{appId}/public/data/{document=**} {
-      allow read, write: if true;
-    }
-  }
-}
-```
+Google 로그인 설정, 학교 담당자 등록과 보안 규칙 시험 방법은 [Firebase 설정 안내](FIREBASE_SETUP.md)를 참고하세요.
 
 ## Vercel 배포
 
@@ -121,7 +90,6 @@ vercel
 
 - 🔵 **저장중**: 데이터 저장 진행 중
 - 🟢 **저장됨**: 저장 완료
-- 🟡 **로컬**: Firebase 미설정, localStorage 사용 중
 - 🔴 **오류**: 저장 실패
 
 ## 기술 스택
@@ -130,7 +98,7 @@ vercel
 - **UI Framework**: Tailwind CSS
 - **Icons**: Font Awesome
 - **Fonts**: Noto Sans KR
-- **Database**: Firebase Firestore (optional)
+- **Database**: Firebase Firestore
 - **Export**: SheetJS (XLSX)
 - **Deployment**: Vercel
 

@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-[#f3f4f6] min-h-[100dvh] flex flex-col overflow-x-hidden">
+<body style="visibility:hidden" class="bg-[#f3f4f6] min-h-[100dvh] flex flex-col overflow-x-hidden">
     <!-- Top Bar -->
     <header class="bg-white border-b border-gray-200 z-30 shrink-0">
         <div class="max-w-[1800px] mx-auto px-4 h-14 flex items-center justify-between">
@@ -28,14 +28,9 @@
                 <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">3. 학급 시간표</button>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="checkAdminAccess()" class="text-xs bg-purple-100 text-purple-700 px-3 py-1.5 rounded border border-purple-200 hover:bg-purple-200 transition font-bold">
-                    <i class="fa-solid fa-shield-halved mr-1"></i>관리자 페이지
-                </button>
+                <button onclick="resetSchoolSchedule()" class="text-xs text-red-700">우리 학교 시간표 초기화</button>
                 <button onclick="logout()" class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded border border-gray-200 hover:bg-gray-200 transition">
                     <i class="fa-solid fa-sign-out-alt mr-1"></i>로그아웃
-                </button>
-                <button onclick="resetAllData()" class="text-xs bg-red-50 text-red-600 px-3 py-1.5 rounded border border-red-200 hover:bg-red-100 font-bold">
-                    <i class="fa-solid fa-exclamation-triangle mr-1"></i>전체 초기화
                 </button>
             </div>
         </div>
@@ -772,7 +767,6 @@
     <script src="js/state.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/firebase.js"></script>
-    <script src="js/auth.js"></script>
     <script src="js/tab0.js"></script>
     <script src="js/tab1.js"></script>
     <script src="js/tab2.js"></script>

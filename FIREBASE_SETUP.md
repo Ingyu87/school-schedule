@@ -1,61 +1,13 @@
-# Firebase 설정 가이드
+# 학교 담당자 로그인 설정
 
-## 1. Firebase Console 접속
-1. https://console.firebase.google.com 접속
-2. 프로젝트: `school-schedule-d16bc` 선택
+Firebase 프로젝트는 `school-schedule-d16bc`입니다. Authentication의 로그인 제공업체에서 Google을 사용 설정하고 지원 이메일을 선택합니다. 승인된 도메인에 실제 서비스 도메인이 있는지 확인합니다.
 
-## 2. Firestore 보안 규칙 업데이트
-1. 왼쪽 메뉴에서 **Firestore Database** 클릭
-2. **규칙** 탭 클릭
-3. 아래 규칙으로 교체:
+Firestore의 `schoolStaff` 컬렉션에 담당자의 Google 이메일을 문서 ID로 등록합니다. 문자열 필드 `school`에는 기존 시간표에 쓰인 학교 문서 ID를 그대로 넣습니다. 다른 학교 담당자도 같은 방법으로 등록합니다. 권한을 회수할 때는 담당자 문서를 삭제합니다. 등록과 변경은 Firebase 콘솔에서만 진행합니다.
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // 학교 정보: 읽기/쓰기는 인증된 사용자만
-    match /schools/{schoolName} {
-      allow read, write: if request.auth != null;
-      
-      // 학교별 데이터: 해당 학교만 접근 가능
-      match /data/{document=**} {
-        allow read, write: if request.auth != null;
-      }
-    }
-    
-    // 기존 artifacts 경로 (마이그레이션 호환성)
-    match /artifacts/{appId}/public/data/schedules/{scheduleId} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
+시간표는 `schools/{학교}/data/schedule`에 저장됩니다. 새 로그인 화면과 이 저장소의 `firestore.rules`를 함께 반영해야 합니다. 기존 로그인 화면은 새 규칙으로 접속할 수 없습니다.
+
+규칙 시험에는 가상 계정과 로컬 Firestore 에뮬레이터를 사용합니다. 의존성 설치 후 Firebase CLI에서 다음 명령을 실행합니다.
+
+```sh
+firebase emulators:exec --only firestore --project demo-schedule "node --test tests/firestore.test.mjs"
 ```
-
-4. **게시** 버튼 클릭
-
-## 3. 익명 인증 활성화 확인
-1. 왼쪽 메뉴에서 **Authentication** 클릭
-2. **Sign-in method** 탭 클릭
-3. **익명** 인증이 **사용 설정**되어 있는지 확인
-4. 없으면 **익명** 클릭 → **사용 설정** → **저장**
-
-## 4. Vercel 환경변수 (선택사항)
-현재는 Firebase 설정이 하드코딩되어 있어서 Vercel 환경변수 변경은 **필요 없습니다**.
-
-만약 보안을 더 강화하고 싶다면:
-1. Vercel 대시보드 → 프로젝트 → Settings → Environment Variables
-2. 다음 변수 추가:
-   - `VITE_FIREBASE_API_KEY`
-   - `VITE_FIREBASE_AUTH_DOMAIN`
-   - `VITE_FIREBASE_PROJECT_ID`
-   - 등등...
-
-하지만 현재는 **변경할 필요 없습니다**.
-
-## 6. 보안 점검
-자세한 보안 설정은 `SECURITY.md` 파일을 참고하세요.
-
-
-
-
-
