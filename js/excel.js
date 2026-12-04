@@ -185,9 +185,7 @@ function generateSchoolTimetableData() {
 
 // 학급 시간표 행 → 교사/시설 시간표 행 (7행) 매핑
 function classRowToTeacherRow(period, gradeNum) {
-    if (period < 3) return period;
-    if (period === 3) return isLowerGroup(gradeNum) ? 4 : 3;
-    return period + 1; // 4→5, 5→6
+    return slotFor(period, gradeNum);
 }
 
 // 전담 과목인지 확인
@@ -222,12 +220,7 @@ function getFacilitySymbol(gradeNum, classNum, period, day) {
     const classKey = `${gradeNum}-${classNum}`;
     
     // 시설 행 계산 (학급 시간표 행 → 시설 시간표 행)
-    let facRow = period;
-    if (period === 3) {
-        facRow = isLowerGroup(gradeNum) ? 4 : 3;
-    } else if (period >= 4) {
-        facRow = period + 1;
-    }
+    const facRow = slotFor(period, gradeNum);
     
     if (state.facilityList) {
         const symbols = [];
@@ -270,12 +263,7 @@ function getFacilitySymbol(gradeNum, classNum, period, day) {
 // 시설 이름 반환 (동적 시설 지원)
 function getFacilityNamesForClass(gradeNum, classNum, period, day) {
     const classKey = `${gradeNum}-${classNum}`;
-    let facRow = period;
-    if (period === 3) {
-        facRow = isLowerGroup(gradeNum) ? 4 : 3;
-    } else if (period >= 4) {
-        facRow = period + 1;
-    }
+    const facRow = slotFor(period, gradeNum);
     
     const names = new Set();
     if (state.facilityList) {
@@ -384,8 +372,8 @@ window.downloadFacilityExcel = function(type) {
             return;
         }
         
-        for (let i = 0; i < 7; i++) {
-            const row = [periodLabels[i] || `교시${i + 1}`];
+        for (let i = 0; i < bellSlots().length; i++) {
+            const row = [periodLabels[i] + " " + bellSlots()[i].time];
             for (let j = 0; j < 5; j++) {
                 const val = facility[i] ? (facility[i][j] || '') : '';
                 row.push(val);

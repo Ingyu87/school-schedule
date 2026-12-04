@@ -75,51 +75,12 @@ function formatDateTime(date) {
 function showSync(status, timestamp = null) {
     const el = document.getElementById('sync-indicator');
     if (!el) return;
-    
-    if(status === 'saving') { 
-        el.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-500"></i> 저장중'; 
-        el.className = "text-xs px-2 py-1 rounded bg-blue-50 text-blue-600 ml-2"; 
-    }
-    else if(status === 'saved') { 
-        // 저장 완료 시 타임스탬프 저장
-        const savedTime = timestamp ? new Date(timestamp) : new Date();
-        lastSavedTime = savedTime;
-        const timeStr = formatDateTime(savedTime);
-        
-        el.innerHTML = `<i class="fa-solid fa-check text-green-500"></i> 저장됨<br><span class="text-[10px]">${timeStr}</span>`; 
-        el.className = "text-xs px-2 py-1 rounded bg-green-50 text-green-600 ml-2"; 
-        el.title = `마지막 저장: ${timeStr}`;
-        
-        // 3초 후 간단한 표시로 변경 (하지만 마지막 저장 시간은 유지)
-        setTimeout(() => { 
-            if (lastSavedTime) {
-                const timeStr = formatDateTime(lastSavedTime);
-                el.innerHTML = `<i class="fa-solid fa-check-circle text-green-500"></i> 저장됨<br><span class="text-[10px] opacity-75">${timeStr}</span>`; 
-                el.className = "text-xs px-2 py-1 rounded bg-green-50 text-green-600 ml-2"; 
-                el.title = `마지막 저장: ${timeStr}`;
-            } else {
-                el.innerHTML = '<i class="fa-solid fa-cloud"></i> 대기중'; 
-                el.className = "text-xs px-2 py-1 rounded bg-gray-100 text-gray-500 ml-2"; 
-            }
-        }, 3000); 
-    }
-    else if(status === 'error') { 
-        el.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-500"></i> 오류'; 
-        el.className = "text-xs px-2 py-1 rounded bg-red-50 text-red-600 ml-2"; 
-        if (lastSavedTime) {
-            const timeStr = formatDateTime(lastSavedTime);
-            el.title = `저장 실패 (마지막 저장: ${timeStr})`;
-        }
-    }
-    else if(status === 'local') { 
-        el.innerHTML = '<i class="fa-solid fa-database"></i> 로컬'; 
-        el.className = "text-xs px-2 py-1 rounded bg-yellow-50 text-yellow-600 ml-2"; 
-        if (lastSavedTime) {
-            const timeStr = formatDateTime(lastSavedTime);
-            el.title = `로컬 저장 모드 (마지막 저장: ${timeStr})`;
-        }
-    }
+    if (status === 'saved' && timestamp) lastSavedTime = new Date(timestamp);
+    el.dataset.status = status;
+    const labels = { saving: '저장 중', saved: '저장됨', ready: '연결됨', error: '저장 실패', offline: '연결 끊김', local: '기기 저장' };
+    el.textContent = (labels[status] || status) + (status === 'saved' && lastSavedTime ? ' · ' + lastSavedTime.toLocaleTimeString('ko-KR', {hour12:false}) : '');
 }
+window.addEventListener('offline', () => showSync('offline'));
 
 // 클립보드
 let clipboardData = { value: '', source: null };
@@ -271,26 +232,18 @@ window.handleDrop = function(e) {
         `[data-grid="${sourceGrid}"][data-row="${sourceRow}"][data-col="${sourceCol}"]`
     );
     
-    if (sourceInput) {
-        const oldTargetValue = e.target.value;
-        
-        e.target.value = value;
-        e.target.dispatchEvent(new Event('change'));
-        
-        if (e.ctrlKey) {
-            // Ctrl+드롭: 복사
-        } else if (e.shiftKey && oldTargetValue) {
-            // Shift+드롭: 교환
-            sourceInput.value = oldTargetValue;
-            sourceInput.dispatchEvent(new Event('change'));
-        } else {
-            // 일반 드롭: 이동
-            sourceInput.value = '';
-            sourceInput.dispatchEvent(new Event('change'));
-        }
-    }
-    
-    e.target.focus();
+    if (!sourceInput || sourceInput.disabled || e.target.disabled) return;
+    const target=e.target.dataset;
+    const source=sourceInput.dataset;
+    if (!state.facilities[target.grid] || !state.facilities[source.grid]) return;
+    const original=structuredClone(state.facilities);
+    const old=original[target.grid][target.row][target.col];
+    if (!e.ctrlKey) state.facilities[source.grid][source.row][source.col]='';
+    const placed=updFac(target.grid,+target.row,+target.col,value,true);
+    const swapped=placed && (!e.shiftKey || e.ctrlKey || !old || updFac(source.grid,+source.row,+source.col,old,true));
+    if (!swapped) state.facilities=original;
+    else saveData({facilities:state.facilities});
+    renderTab1();
 };
 
 // 입력 포맷 함수

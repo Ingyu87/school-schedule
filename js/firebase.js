@@ -8,6 +8,7 @@ let revision = -1;
 let edits = [];
 let syncTools;
 let storeTools;
+const writerId = crypto.randomUUID();
 const initialSchedule = structuredClone(state);
 let currentRoom;
 
@@ -42,11 +43,16 @@ async function initFirebase() {
     document.getElementById('share-room').hidden = !!school.guest;
     scheduleRef = school.ref;
     unsubscribeSchedule = storeTools.onSnapshot(scheduleRef, { includeMetadataChanges: true }, snapshot => {
-        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        if (snapshot.metadata.fromCache) { if (scheduleReady) showSync('offline'); return; }
+        if (snapshot.metadata.hasPendingWrites) return;
         const data = snapshot.data();
         if ((data?._revision || 0) < revision) return;
         revision = data?._revision || 0;
-        latestRemote = syncTools.unpack(data, initialSchedule);
+        const incoming = syncTools.unpack(data, initialSchedule);
+        if (latestRemote && data?._writer !== writerId) recordRemoteCells(latestRemote, incoming);
+        latestRemote = incoming;
+        if (!edits.length && (!scheduleReady || document.getElementById('sync-indicator').dataset.status === 'offline'))
+            showSync(data?._lastSaved ? 'saved' : 'ready', data?._lastSaved);
         refreshSharedState();
         document.body.style.visibility = '';
     }, () => {
@@ -79,6 +85,13 @@ function refreshSharedState() {
     baseline = structuredClone(state);
     scheduleReady = true;
     renderCurrentTab();
+    const modal = document.getElementById('teacher-timetable-modal');
+    if (modal) {
+        const idx = state.teachers.findIndex(t => String(t.id) === modal.dataset.teacher);
+        if (activeTab === 'tab2' && idx >= 0) toggleTeacherTimetable(idx);
+        else modal.remove();
+        paintRemoteCells();
+    }
 }
 
 function saveData(changes, replace = false) {
@@ -95,9 +108,16 @@ function saveData(changes, replace = false) {
             await storeTools.runTransaction(scheduleRef.firestore, async tx => {
                 const snap = await tx.get(scheduleRef);
                 const remote = syncTools.unpack(snap.data(), initialSchedule);
+                const layout = data => JSON.stringify([data.bellMode,
+                    Array.from({length:6},(_,i)=>data.scheduleGroups[i+1+'학년']),
+                    mealGroups.map(group=>bellPeriods.map(period=>data.scheduleTimes[group]?.[period]))]);
+                if (!replace && layout(edit.before) !== layout(remote)) throw Error('다른 담당자가 시정표를 변경했습니다. 최신 시간표에서 다시 입력해 주세요.');
+                if (layout(edit.before) !== layout(after) && (JSON.stringify(edit.before.facilities) !== JSON.stringify(remote.facilities) || JSON.stringify(edit.before.teachers) !== JSON.stringify(remote.teachers))) {
+                    throw Error('시설 또는 전담 배정이 변경되었습니다. 최신 자료에서 시정표를 다시 적용해 주세요.');
+                }
                 committed = replace ? after : syncTools.mergeEdit(edit.before, after, remote);
                 committedRevision = (snap.data()?._revision || 0) + 1;
-                tx.set(scheduleRef, { ...syncTools.pack(committed), _revision: committedRevision });
+                tx.set(scheduleRef, { ...syncTools.pack(committed), _revision: committedRevision, _writer: writerId });
             });
             if (committedRevision >= revision) {
                 revision = committedRevision;
@@ -106,6 +126,7 @@ function saveData(changes, replace = false) {
             if (edits.length === 1) showSync('saved', Date.now());
         } catch (error) {
             showSync('error');
+            if (error.message?.includes('다시')) showAlert(error.message);
             throw error;
         } finally {
             edits = edits.filter(item => item !== edit);

@@ -32,6 +32,7 @@ export function unpack(raw, defaults) {
     const data = { ...structuredClone(defaults), ...raw };
     delete data._lastSaved;
     delete data._revision;
+    delete data._writer;
     for (const field of ['facilities', 'timetables']) {
         data[field] = Object.fromEntries(Object.entries(data[field]).map(([key, value]) =>
             [key, typeof value === 'string' ? JSON.parse(value) : value]));

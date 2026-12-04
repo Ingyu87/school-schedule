@@ -1,6 +1,7 @@
 // 앱 초기화 및 탭 관리
 
 window.switchTab = function(id) {
+    if (document.getElementById('btn-' + id)?.disabled) return;
     activeTab = id;
     ['tab0','tab1','tab2','tab3'].forEach(t => {
         const el = document.getElementById(t);
@@ -20,13 +21,15 @@ function renderCurrentTab() {
     if(activeTab === 'tab2') renderTab2();
     if(activeTab === 'tab3') { initEditorSelector(); renderTab3(); }
     updateTabAccessibility();
+    updateWorkNav();
+    paintRemoteCells();
 }
 
 // 탭 및 버튼 활성화 제어
 function updateTabAccessibility() {
     // 탭 완료 상태 확인
     const tab0Completed = state.tabCompletion?.tab0 || false;
-    let tab1Completed = state.tabCompletion?.tab1 || false;
+    const tab1Completed = checkAllFacilitiesCompleted();
     const allTeachersCompleted = state.teachers.every(t => t.completed);
     
     // Tab 1 (시설 시간표) 활성화/비활성화
@@ -40,17 +43,6 @@ function updateTabAccessibility() {
             tab1Btn.disabled = true;
             tab1Btn.classList.add('opacity-50', 'cursor-not-allowed');
             tab1Btn.title = '0번 탭(기초 설정)을 완료해야 합니다';
-        }
-    }
-    
-    // Tab 1 완료 상태는 모든 시설이 완료되면 자동으로 완료됨
-    if (tab0Completed && typeof checkAllFacilitiesCompleted === 'function') {
-        const allFacilitiesCompleted = checkAllFacilitiesCompleted();
-        if (allFacilitiesCompleted && !tab1Completed) {
-            state.tabCompletion = state.tabCompletion || {};
-            state.tabCompletion.tab1 = true;
-            saveData({ tabCompletion: state.tabCompletion });
-            tab1Completed = true;
         }
     }
     
@@ -92,6 +84,10 @@ function updateTabAccessibility() {
         }
     }
     
+    if (document.getElementById('btn-' + activeTab)?.disabled) {
+        switchTab(!tab0Completed ? 'tab0' : !tab1Completed ? 'tab1' : 'tab2');
+        return;
+    }
     // 모든 학급 완료 확인
     const allClassKeys = [];
     Object.keys(state.config).forEach(gr => {
@@ -188,6 +184,11 @@ window.toggleTab0Completion = function() {
     if (!checkbox) return;
     
     state.tabCompletion = state.tabCompletion || {};
+    if (checkbox.checked && document.getElementById('bell-form').dataset.dirty) {
+        checkbox.checked = false;
+        showAlert('수정한 시정표의 적용 버튼을 먼저 눌러 주세요.');
+        return;
+    }
     state.tabCompletion.tab0 = checkbox.checked;
     
     // 저장

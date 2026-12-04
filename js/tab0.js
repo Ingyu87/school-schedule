@@ -3,8 +3,7 @@
 function renderTab0() {
     renderDailyCounts();
     renderClassConfig();
-    renderScheduleGroupConfig();
-    renderScheduleTimes();
+    if (!document.getElementById('bell-form').dataset.dirty) drawBellForm();
     renderFacilityNames();
     renderFacilityList();
     renderCurriculum();
@@ -63,7 +62,7 @@ function renderDailyCounts() {
         let total = 0;
         counts.forEach((c, idx) => {
             total += parseInt(c);
-            row += `<td><input type="number" min="0" max="8" value="${c}" class="edit-input" onchange="updateDailyCount('${gr}', ${idx}, this.value)"></td>`;
+            row += `<td><input type="number" min="0" max="6" value="${c}" class="edit-input" onchange="updateDailyCount('${gr}', ${idx}, this.value)"></td>`;
         });
         row += `<td class="font-bold bg-gray-100 text-indigo-600">${total}</td></tr>`;
         dcBody.innerHTML += row;
@@ -84,137 +83,6 @@ function renderClassConfig() {
         div.innerHTML = `<label class="text-xs font-bold text-gray-500 mb-1">${gr} 학급수</label>
             <input type="number" min="1" max="15" value="${count}" class="w-full text-center font-bold text-lg border-b outline-none" onchange="updateClassConfig('${gr}', this.value)">`;
         container.appendChild(div);
-    });
-}
-
-function renderScheduleGroupConfig() {
-    if (!state.scheduleGroups) {
-        state.scheduleGroups = {
-            '1학년': 'lower', '2학년': 'lower', '3학년': 'lower',
-            '4학년': 'upper', '5학년': 'upper', '6학년': 'upper'
-        };
-    }
-    const container = document.getElementById('schedule-group-config');
-    if (!container) return;
-    
-    container.innerHTML = '';
-    for (let g = 1; g <= 6; g++) {
-        const key = `${g}학년`;
-        const group = state.scheduleGroups[key] || 'lower';
-        container.innerHTML += `
-            <div class="flex flex-col items-center gap-1">
-                <span class="text-xs font-bold text-gray-700">${key}</span>
-                <select class="text-xs border rounded px-1 py-0.5 w-full text-center"
-                        onchange="updateScheduleGroup('${key}', this.value)">
-                    <option value="lower" ${group === 'lower' ? 'selected' : ''}>1그룹</option>
-                    <option value="upper" ${group === 'upper' ? 'selected' : ''}>2그룹</option>
-                </select>
-            </div>`;
-    }
-    
-    // 헤더 업데이트
-    updateScheduleHeaders();
-}
-
-function updateScheduleGroup(gradeKey, value) {
-    if (!state.scheduleGroups) state.scheduleGroups = {};
-    state.scheduleGroups[gradeKey] = value;
-    updateScheduleHeaders();
-    // 시설 시간표의 행 라벨도 갱신
-    if (typeof renderTab1 === 'function') renderTab1();
-    saveData();
-}
-
-function updateScheduleHeaders() {
-    const lowerGrades = [];
-    const upperGrades = [];
-    for (let g = 1; g <= 6; g++) {
-        const key = `${g}학년`;
-        const group = state.scheduleGroups?.[key] || (g <= 3 ? 'lower' : 'upper');
-        if (group === 'lower') lowerGrades.push(g);
-        else upperGrades.push(g);
-    }
-    const lowerLabel = lowerGrades.length > 0 ? lowerGrades.join(',') + '학년 (점심 먼저)' : '1그룹 (점심 먼저)';
-    const upperLabel = upperGrades.length > 0 ? upperGrades.join(',') + '학년 (수업 먼저)' : '2그룹 (수업 먼저)';
-    
-    const lowerHeader = document.getElementById('schedule-header-lower');
-    const upperHeader = document.getElementById('schedule-header-upper');
-    if (lowerHeader) lowerHeader.textContent = lowerLabel;
-    if (upperHeader) upperHeader.textContent = upperLabel;
-}
-
-function renderScheduleTimes() {
-    if (!state.scheduleTimes) {
-        state.scheduleTimes = {
-            lower: {
-                '1교시': '09:00 ~ 09:40',
-                '2교시': '09:50 ~ 10:30',
-                '3교시': '10:40 ~ 11:20',
-                '4교시': '12:10 ~ 12:50',
-                '점심': '11:20 ~ 12:10',
-                '5교시': '13:00 ~ 13:40',
-                '6교시': '13:50 ~ 14:30'
-            },
-            upper: {
-                '1교시': '09:00 ~ 09:40',
-                '2교시': '09:50 ~ 10:30',
-                '3교시': '10:40 ~ 11:20',
-                '4교시': '11:30 ~ 12:10',
-                '점심': '12:10 ~ 13:00',
-                '5교시': '13:00 ~ 13:40',
-                '6교시': '13:50 ~ 14:30'
-            }
-        };
-    }
-    
-    const tbody = document.getElementById('schedule-times-body');
-    if (!tbody) return;
-    
-    const periods = ['1교시', '2교시', '3교시', '4교시', '점심', '5교시', '6교시'];
-    
-    tbody.innerHTML = '';
-    periods.forEach((period, idx) => {
-        const lowerTime = state.scheduleTimes.lower[period] || '';
-        const upperTime = state.scheduleTimes.upper[period] || '';
-        
-        let rowClass = '';
-        let lowerCellClass = '';
-        let upperCellClass = '';
-        let lowerNote = '';
-        let upperNote = '';
-        
-        if (period === '4교시') {
-            rowClass = 'font-bold';
-            lowerCellClass = 'text-indigo-700 bg-indigo-50';
-            upperCellClass = 'text-pink-700 bg-pink-50';
-            lowerNote = '<br><span class="text-xs font-normal text-gray-500">(점심 후)</span>';
-            upperNote = '<br><span class="text-xs font-normal text-gray-500">(수업 후)</span>';
-        } else if (period === '점심') {
-            rowClass = 'font-bold text-gray-600 bg-gray-50';
-        } else if (period === '6교시') {
-            lowerNote = '<br><span class="text-xs font-normal text-gray-500">(3학년~)</span>';
-        }
-        
-        const periodLabel = period;
-        
-        tbody.innerHTML += `
-            <tr>
-                <td class="${rowClass}">${periodLabel}</td>
-                <td class="${lowerCellClass}">
-                    <input type="text" value="${lowerTime}" 
-                           class="w-full border-0 bg-transparent text-center ${period === '4교시' ? 'font-bold text-indigo-700' : ''}" 
-                           onchange="updateScheduleTime('lower', '${period}', this.value)"
-                           placeholder="예: 09:00 ~ 09:40">
-                    ${lowerNote}
-                </td>
-                <td class="${upperCellClass}">
-                    <input type="text" value="${upperTime}" 
-                           class="w-full border-0 bg-transparent text-center ${period === '4교시' ? 'font-bold text-pink-700' : ''}" 
-                           onchange="updateScheduleTime('upper', '${period}', this.value)"
-                           placeholder="예: 09:00 ~ 09:40">
-                    ${upperNote}
-                </td>
-            </tr>`;
     });
 }
 
@@ -247,7 +115,7 @@ function renderFacilityList() {
     // facilityList에 있는 모든 시설이 facilities와 facilityNames에 있는지 확인
     state.facilityList.forEach(facId => {
         if (!state.facilities[facId]) {
-            state.facilities[facId] = grid(7, 5);
+            state.facilities[facId] = grid(bellSlots().length, 5);
         }
         if (!state.facilityNames[facId]) {
             // 기본값 설정
@@ -302,19 +170,6 @@ function renderFacilityList() {
     });
 }
 
-window.updateScheduleTime = function(gradeType, period, value) {
-    if (!state.scheduleTimes) {
-        state.scheduleTimes = { lower: {}, upper: {} };
-    }
-    if (!state.scheduleTimes[gradeType]) {
-        state.scheduleTimes[gradeType] = {};
-    }
-    
-    state.scheduleTimes[gradeType][period] = value.trim();
-    saveData({ scheduleTimes: state.scheduleTimes });
-    renderScheduleTimes();
-};
-
 window.updateFacilityName = function(type, value) {
     if (!state.facilityNames) {
         state.facilityNames = { gym: '느티홀 (체육관)', lib: '글샘터 (도서관)' };
@@ -358,7 +213,7 @@ window.addNewFacility = function() {
     }
     
     state.facilityList.push(newId);
-    state.facilities[newId] = grid(7, 5);
+    state.facilities[newId] = grid(bellSlots().length, 5);
     state.facilityNames[newId] = `시설${state.facilityList.length}`;
     if (!state.facilitySubject) state.facilitySubject = { gym: '체육', lib: '국어' };
     state.facilitySubject[newId] = ''; // 연결 교과 없음(시설 이름 표시)
@@ -581,14 +436,17 @@ window.updateTargetBogun = function(gradeNum, val) {
 };
 
 window.updateDailyCount = function(gr, idx, val) { 
-    state.dailyCounts[gr][idx] = parseInt(val) || 0; 
+    if (!Number.isInteger(Number(val)) || val === '' || +val < 0 || +val > 6) {
+        renderTab0(); showAlert('하루 수업은 0~6교시로 입력해 주세요.'); return;
+    }
+    state.dailyCounts[gr][idx] = +val;
     saveData({dailyCounts: state.dailyCounts}); 
     renderTab0(); 
 };
 
 window.updateClassConfig = function(gr, val) { 
     let n = parseInt(val); 
-    if(n > 0) { 
+    if(n > 0 && n <= 15) {
         state.config[gr].classes = n; 
         initTimetables(); 
         saveData({config: state.config}); 
@@ -692,7 +550,7 @@ function renderTeacherConfig() {
                            placeholder="교사 이름">
                 </td>
                 <td class="p-2 border">
-                    <input type="number" min="0" max="30" value="${teacher.targetHours || 21}" 
+                    <input type="number" min="0" max="30" value="${teacher.targetHours ?? 21}"
                            class="w-full border rounded px-2 py-1 text-sm text-center font-bold" 
                            onchange="updateTeacherTargetHours(${idx}, this.value)"
                            placeholder="목표 시수">
@@ -700,8 +558,7 @@ function renderTeacherConfig() {
             </tr>`;
     });
     
-    // 2번 탭에 반영
-    syncTeachersFromConfig();
+
 }
 
 window.updateTeacherCount = function(count) {
@@ -718,6 +575,9 @@ window.updateTeacherCount = function(count) {
         };
     }
     
+    if (state.teachers.slice(num).some(t => t.completed || t.assignments?.length || t.schedule?.some(row => row.some(Boolean)))) {
+        renderTab0();showAlert('인원을 줄이면 배정된 교사가 제외됩니다. 해당 교사의 배정을 먼저 정리해 주세요.');return;
+    }
     state.teacherConfig.count = num;
     
     // 부족하면 추가
@@ -733,25 +593,23 @@ window.updateTeacherCount = function(count) {
         state.teacherConfig.teachers = state.teacherConfig.teachers.slice(0, num);
     }
     
-    saveData({ teacherConfig: state.teacherConfig });
-    renderTab0();
     syncTeachersFromConfig();
+    renderTab0();
 };
 
 window.updateTeacherName = function(idx, name) {
     if (!state.teacherConfig || !state.teacherConfig.teachers[idx]) return;
     
     state.teacherConfig.teachers[idx].name = name.trim() || `전담${idx + 1}`;
-    saveData({ teacherConfig: state.teacherConfig });
     syncTeachersFromConfig();
 };
 
 window.updateTeacherTargetHours = function(idx, hours) {
     if (!state.teacherConfig || !state.teacherConfig.teachers[idx]) return;
     
-    const num = parseInt(hours) || 21;
+    const num = Number(hours);
+    if (!Number.isInteger(num) || num < 0 || num > 30) {renderTab0();return;}
     state.teacherConfig.teachers[idx].targetHours = num;
-    saveData({ teacherConfig: state.teacherConfig });
     syncTeachersFromConfig();
 };
 
@@ -774,7 +632,7 @@ function syncTeachersFromConfig() {
                 id: idx + 1,
                 name: config.name,
                 assignments: [],
-                schedule: grid(7, 5),
+                schedule: grid(bellSlots().length, 5),
                 completed: false
             });
         }
@@ -787,7 +645,7 @@ function syncTeachersFromConfig() {
         state.teachers = currentTeachers;
     }
     
-    saveData({ teachers: state.teachers });
+    saveData({ teacherConfig: state.teacherConfig, teachers: state.teachers });
     
     // 2번 탭이 열려있으면 다시 렌더링
     if (activeTab === 'tab2') {

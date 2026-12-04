@@ -9,6 +9,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="css/style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="학교 시간표 업무실">
+    <meta property="og:description" content="시설·교과전담·학급 시간표를 한곳에서 함께 작성하세요.">
+    <meta property="og:image" content="https://gadong-schedule.vercel.app/og.png">
+    <meta property="og:image:alt" content="학교 시간표 업무실의 주간 시간표와 공동 편집 표시">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body style="visibility:hidden" class="bg-[#f3f4f6] min-h-[100dvh] flex flex-col overflow-x-hidden">
     <!-- Top Bar -->
@@ -16,16 +24,16 @@
         <div class="max-w-[1800px] mx-auto px-4 h-14 flex items-center justify-between">
             <div class="flex items-center gap-2 mr-8">
                 <i class="fa-solid fa-school text-indigo-600 text-xl"></i>
-                <h1 class="text-lg font-bold text-gray-900 whitespace-nowrap"><span id="school-name-display">학교</span> 스마트 스케줄러 2026</h1>
-                <span id="sync-indicator" class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-500 ml-2 cursor-help" title="저장 상태">
+                <h1 class="text-lg font-bold text-gray-900 whitespace-nowrap"><span id="school-name-display">학교</span> 시간표 업무실</h1>
+                <span role="status" id="sync-indicator" class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-500 ml-2 cursor-help" title="저장 상태">
                     <i class="fa-solid fa-cloud"></i> 대기중
                 </span>
             </div>
             <div class="flex space-x-1 overflow-x-auto scrollbar-hide">
-                <button onclick="switchTab('tab0')" id="btn-tab0" class="tab-btn active">0. 기초 설정 (통합)</button>
-                <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn">1. 시설 시간표</button>
-                <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn">2. 교과전담 교사별 시간표</button>
-                <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">3. 학급 시간표</button>
+                <button onclick="switchTab('tab0')" id="btn-tab0" class="tab-btn active">기초 설정</button>
+                <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn">시설 시간표</button>
+                <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn">교과전담 시간표</button>
+                <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">담임 학급 시간표</button>
             </div>
             <div class="flex items-center gap-2">
                 <button onclick="resetSchoolSchedule()" class="text-xs text-red-700">우리 학교 시간표 초기화</button>
@@ -46,6 +54,8 @@
         </div>
     </header>
 
+    <aside id="work-nav"><strong>시간표 작성</strong><nav aria-label="현재 단계 바로가기"></nav></aside>
+    <div id="remote-note" role="status" hidden></div>
     <!-- Main Content -->
     <main class="flex-1 overflow-y-auto p-4">
         <div class="max-w-[1800px] mx-auto space-y-6">
@@ -77,8 +87,8 @@
                                 <p class="font-bold text-indigo-800 mb-1">2️⃣ 일과 운영표 설정</p>
                                 <div class="pl-4 text-sm space-y-1">
                                     <p>• 각 교시의 시작/종료 시간을 입력하세요. (예: 09:00 ~ 09:40)</p>
-                                    <p>• 1~3학년과 4~6학년의 시간표가 다를 수 있으니 각각 설정하세요.</p>
-                                    <p>• 4교시는 점심 시간에 따라 다르게 설정됩니다.</p>
+                                    <p>• 전교 동일·2부제·3부제 중 학교의 급식 운영 방식을 선택하세요.</p>
+                                    <p>• 학년별 급식 차례와 각 부의 수업·점심 시각을 입력한 뒤 시정표 적용을 누르세요.</p>
                                 </div>
                             </div>
                             
@@ -163,15 +173,8 @@
                             <i class="fa-solid fa-clock text-green-500 mr-2"></i>2. 일과 운영표
                         </h2>
                         <div class="mb-4 p-3 bg-gray-50 rounded-lg border">
-                            <div class="text-xs font-bold text-gray-600 mb-2">학년별 그룹 설정 (각 학년이 어느 그룹에 속하는지 선택)</div>
-                            <div class="grid grid-cols-6 gap-2" id="schedule-group-config"></div>
-                        </div>
-                        <table class="base-table">
-                            <thead><tr><th class="w-16">구분</th><th id="schedule-header-lower">1그룹 (점심 먼저)</th><th id="schedule-header-upper">2그룹 (수업 먼저)</th></tr></thead>
-                            <tbody id="schedule-times-body">
-                                <!-- 동적으로 생성됨 -->
-                            </tbody>
-                        </table>
+                            <p class="text-xs mb-2">학년별 급식 차례를 지정하고 각 부의 수업·점심 시각을 입력하세요.</p>
+                            <form id="bell-form" onsubmit="applyBellForm(event)"></form></div>
                     </div>
                 </div>
                 <!-- 2-1. 시설 이름 설정 -->
@@ -335,8 +338,8 @@
                             <div>
                                 <p class="font-bold text-orange-800 mb-2">⚠️ 4교시 주의사항</p>
                                 <div class="pl-4 text-sm space-y-1">
-                                    <p>• <strong>분홍색 행 (4교시 1~3학년):</strong> 1학년, 2학년, 3학년만 입력하세요.</p>
-                                    <p>• <strong>파란색 행 (4교시 4~6학년):</strong> 4학년, 5학년, 6학년만 입력하세요.</p>
+                                    <p>• 같은 교시라도 수업 시각이 다르면 행이 나뉩니다. 행에 표시된 학년과 시각을 확인하세요.</p>
+                                    
                                     <p>• 잘못 입력하면 경고 메시지가 표시됩니다.</p>
                                 </div>
                             </div>
@@ -683,18 +686,18 @@
                         
                         <div class="bg-green-50 rounded-lg p-3 border border-green-200">
                             <p class="text-green-800 font-bold mb-1"><i class="fa-solid fa-file-excel mr-1"></i>최종 엑셀 생성</p>
-                            <p class="text-sm mb-2">모든 전담 교사와 학급 시간표가 완료되면, 하단의 <strong>"전교 기준 시간표 생성"</strong> 버튼이 활성화됩니다.</p>
+                            <p class="text-sm mb-2">모든 전담 교사와 한 학급 이상의 시간표가 완료되면, 하단의 <strong>"전교 기준 시간표 생성"</strong> 버튼이 활성화됩니다.</p>
                             <p class="text-sm">이 버튼을 클릭하면 모든 학급의 시간표가 포함된 통합 엑셀 파일을 다운로드할 수 있습니다.</p>
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full">
+                <div class="editor-layout grid grid-cols-1 lg:grid-cols-4 gap-6">
                     <div class="lg:col-span-3 flex flex-col gap-4">
                         <div class="card flex-1 flex flex-col">
                             <div class="flex justify-between items-center mb-4">
                                 <div class="flex items-center gap-3">
-                                    <h2 class="text-lg font-bold text-gray-800">📅 학급 시간표</h2>
+                                    <h2 class="text-lg font-bold text-gray-800">학급 시간표</h2>
                                     <select id="editor-grade-select" onchange="onEditorGradeChange()" class="border-2 border-indigo-200 rounded px-2 py-1 text-sm font-bold text-indigo-700 outline-none focus:border-indigo-500">
                                         <option value="1학년">1학년</option>
                                         <option value="2학년">2학년</option>
@@ -712,7 +715,7 @@
                                 <div class="space-x-2">
                                     <button onclick="resetClassTimetable()" class="bg-gray-100 text-gray-600 px-3 py-1.5 rounded text-sm font-bold hover:bg-gray-200"><i class="fa-solid fa-rotate-left mr-1"></i>초기화</button>
                                     <button onclick="autoFill()" class="bg-pink-100 text-pink-700 px-3 py-1.5 rounded text-sm font-bold hover:bg-pink-200"><i class="fa-solid fa-magic mr-1"></i>자동채우기</button>
-                                    <button id="class-save-btn" onclick="downloadExcel()" disabled class="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-bold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed"><i class="fa-solid fa-file-excel mr-1"></i>저장</button>
+                                    <button id="class-save-btn" onclick="downloadExcel()" disabled class="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-bold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed"><i class="fa-solid fa-file-excel mr-1"></i>엑셀 다운로드</button>
                                 </div>
                             </div>
                             <div class="flex-1 border rounded-lg overflow-hidden">
@@ -734,7 +737,7 @@
                     </div>
                     <div class="lg:col-span-1">
                         <div class="card h-full flex flex-col sticky top-0">
-                            <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">🎨 과목 팔레트</h3>
+                            <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">과목별 남은 시수</h3>
                             <div class="flex-1 overflow-y-auto pr-2 space-y-6">
                                 <div><h4 class="text-xs font-bold text-pink-600 mb-2 uppercase flex justify-between">전담 과목 (우선) <i class="fa-solid fa-star"></i></h4><div id="palette-jeondam" class="space-y-1"></div></div>
                                 <div><h4 class="text-xs font-bold text-gray-600 mb-2 uppercase">담임 과목 (나머지)</h4><div id="palette-damim" class="space-y-1"></div></div>
@@ -761,7 +764,7 @@
                             <h2 class="text-lg font-bold text-purple-900 flex items-center mb-2">
                                 <i class="fa-solid fa-file-excel text-purple-500 mr-2"></i>최종 엑셀 생성
                             </h2>
-                            <p class="text-sm text-purple-700">모든 전담 교사와 학급 시간표가 완료되면 전교 기준 시간표를 엑셀로 다운로드할 수 있습니다.</p>
+                            <p class="text-sm text-purple-700">모든 전담 교사와 한 학급 이상의 시간표가 완료되면 전교 기준 시간표를 엑셀로 다운로드할 수 있습니다.</p>
                         </div>
                         <button id="final-excel-btn" onclick="generateFinalExcel()" disabled 
                                 class="bg-purple-500 text-white px-6 py-3 rounded-lg text-lg font-bold hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg">
@@ -774,6 +777,7 @@
     </main>
 
     <!-- JavaScript Files -->
+    <script src="js/bells.js"></script>
     <script src="js/state.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/firebase.js"></script>
@@ -783,6 +787,7 @@
     <script src="js/tab3.js"></script>
     <script src="js/teacher-excel.js"></script>
     <script src="js/excel.js"></script>
+    <script src="js/workspace.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

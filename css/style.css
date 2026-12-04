@@ -316,3 +316,38 @@ main {
 .teacher-cell:hover { background-color: #e0e7ff; }
 .teacher-cell.selected { background-color: #c7d2fe; }
 
+/* School timetable workspace */
+body:has(#work-nav){--blue:#2457d6;--line:#d2dae7;display:grid;height:100dvh;min-height:0;overflow:hidden;grid-template-columns:174px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);color:#182e50;background:#fff}
+body:has(#work-nav)>header{grid-column:1/-1;border:0;background:#2154cf;color:white}
+body:has(#work-nav)>header>div{display:grid;grid-template-columns:1fr auto;max-width:none;height:auto;padding:0}
+body:has(#work-nav)>header>div>div:first-child{padding:10px 18px;margin:0}
+body:has(#work-nav)>header h1,body:has(#work-nav)>header i.fa-school{color:white}
+body:has(#work-nav)>header>div>div:nth-child(2){grid-row:2;grid-column:1/-1;background:white;border-bottom:1px solid #b9c5d8;padding-left:12px}
+body:has(#work-nav)>header>div>div:nth-child(3){grid-row:1;grid-column:2;padding:0 14px}
+body:has(#work-nav)>header>div>div:nth-child(3)>button,body:has(#work-nav)>header a{background:white;color:#1d3971;padding:4px 8px;border-radius:3px}
+.tab-btn{border-radius:0;padding:9px 17px;color:#213857}.tab-btn.active{color:#164bc0;border-bottom-color:#3065ef;background:#eef4ff}.tab-btn:disabled{color:#657587}
+#sync-indicator{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;background:#fff;color:#20436e;font-size:12px;border-radius:3px;padding:3px 7px}
+#sync-indicator:before{content:'';width:7px;height:7px;background:#617897;border-radius:50%}#sync-indicator[data-status=saved]:before,#sync-indicator[data-status=ready]:before{background:#178057}#sync-indicator[data-status=saving]:before{background:#c88b00}#sync-indicator[data-status=error]:before,#sync-indicator[data-status=offline]:before{background:#cf3545}
+#work-nav{background:#f7f9fc;border-right:1px solid var(--line);overflow:auto}#work-nav strong{display:block;background:#e9eef5;border-bottom:1px solid var(--line);padding:13px 16px;font-size:14px}
+#work-nav button{background:white;border-bottom:1px solid var(--line);text-align:left;width:100%;padding:10px 14px;font-size:13px;color:#243e65}#work-nav button:hover{background:#eaf1ff}
+body:has(#work-nav)>main{min-height:0;padding:14px 18px;overflow:auto}
+body:has(#work-nav) .card{border:1px solid var(--line);border-radius:4px;box-shadow:none;padding:14px;background:#fff}
+.card h2{color:#1c3459}.card h2:before{content:'';display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:2px;background:#3a6aec}
+.base-table th{background:#f0f3f8}.base-table td,.base-table th{border-color:#d6dde7}
+#tab3 .editor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,230px);gap:12px;margin-top:10px}
+#tab3 .editor-layout>div{grid-column:auto;min-width:0}
+.editor-layout .card>div:first-child,.editor-layout .card>div:first-child>div{flex-wrap:wrap;gap:6px}
+.editor-layout .card>div:first-child{margin-bottom:8px}
+#editor-grid-body td,#editor-grid-body tr{height:clamp(30px,6.2vh,54px)!important;min-height:0!important}
+.editor-layout>div:nth-child(2) .card{max-height:clamp(290px,56vh,520px)}
+.palette-item{border-radius:3px;padding:3px 8px;margin-bottom:2px}
+.remote-cell{outline:3px solid #00796e!important;outline-offset:-3px;background:#d8faf0!important}
+#remote-note{position:fixed;right:16px;bottom:12px;background:#073e40;color:white;padding:7px 12px;border-radius:4px;z-index:50;font-size:13px;pointer-events:none}
+.bell-grades{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#bell-form label{font-size:13px}#bell-form select,.bell-table input{border:1px solid #bdc9da;border-radius:3px;padding:2px 4px;max-width:100%}.bell-table input{width:100%;text-align:center}.bell-table td{height:auto;padding:3px}#bell-form button{background:#2154cf;color:white;padding:5px 12px;margin-top:8px;border-radius:3px}
+@media(max-width:1050px){body:has(#work-nav){grid-template-columns:minmax(0,1fr)}#work-nav{display:none}}
+@media(max-width:700px){body:has(#work-nav)>header>div{display:flex;flex-wrap:wrap}body:has(#work-nav)>header>div>div:nth-child(2){order:3;width:100%;padding:0}.tab-btn{padding:7px;font-size:12px}body:has(#work-nav)>main{padding:8px}#tab3 .editor-layout{grid-template-columns:1fr}.editor-layout>div:nth-child(2) .card{max-height:none}}
+body:has(#join-room){background:#eff3f9;border-top:8px solid #2457d6}
+body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shadow:0 8px 28px #203e6c12}
+#join-room label{display:block;color:#273e61;font-weight:600;text-align:left}
+#join-room input{margin-top:3px}
+#google-login{background:#f2f6ff;color:#214d9a;border:1px solid #b8caec}

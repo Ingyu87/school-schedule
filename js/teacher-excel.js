@@ -15,7 +15,7 @@ window.downloadTeacherExcel = function(teacherIdx) {
         
         // 열 너비 설정
         ws['!cols'] = [
-            { wch: 8 },  // 요일/시간
+            { wch: 32 },  // 요일/시간
             { wch: 12 }, // 월
             { wch: 12 }, // 화
             { wch: 12 }, // 수
@@ -47,7 +47,7 @@ window.generateAllTeachersExcel = function() {
             
             // 열 너비 설정
             ws['!cols'] = [
-                { wch: 8 },  // 요일/시간
+                { wch: 32 },  // 요일/시간
                 { wch: 12 }, // 월
                 { wch: 12 }, // 화
                 { wch: 12 }, // 수
@@ -88,8 +88,8 @@ function generateTeacherTimetableData(teacher) {
     const periods = getPeriods();
     const periodLabels = periods.map(p => p.replace(/\(/g, ' ('));
     
-    for (let period = 0; period < 7; period++) {
-        const row = [periodLabels[period]];
+    for (let period = 0; period < bellSlots().length; period++) {
+        const row = [periodLabels[period]+" "+bellSlots()[period].time];
         
         // 월~금 (5일)
         for (let day = 0; day < 5; day++) {

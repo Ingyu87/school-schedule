@@ -21,8 +21,9 @@ function renderTab1() {
     
     // 각 시설별로 카드 생성
     state.facilityList.forEach((facId, idx) => {
-        if (!state.facilities[facId] || state.facilities[facId].length < 7) {
-            state.facilities[facId] = grid(7, 5);
+        if (!state.facilities[facId] || state.facilities[facId].length < bellSlots().length) {
+            state.facilities[facId] ||= [];
+            while (state.facilities[facId].length < bellSlots().length) state.facilities[facId].push(Array(5).fill(''));
         }
         
         const facilityName = state.facilityNames[facId] || `시설${idx + 1}`;
@@ -32,16 +33,13 @@ function renderTab1() {
                          'fa-building text-blue-500';
         
         let gridHtml = '';
-        const facPeriodKeys = ['1교시','2교시','3교시','4교시','4교시','5교시','6교시'];
-        const lowerT = state.scheduleTimes?.lower || {};
-        const upperT = state.scheduleTimes?.upper || {};
-        for(let i = 0; i < 7; i++) {
+
+
+
+        for(let i = 0; i < bellSlots().length; i++) {
             const rowClass = (i === 3) ? 'bg-pink-50' : (i === 4) ? 'bg-indigo-50' : 'bg-gray-50';
-            // 시간 표시: i===3은 upper 4교시, i===4는 lower 4교시, 나머지는 lower(같으면 하나만)
-            let facTime = '';
-            if (i === 3) facTime = upperT['4교시'] || '';
-            else if (i === 4) facTime = lowerT['4교시'] || '';
-            else facTime = lowerT[facPeriodKeys[i]] || '';
+
+            const facTime = bellSlots()[i].time;
             const facTimeHtml = facTime ? `<br><span class="text-[9px] text-gray-400 font-normal">${facTime}</span>` : '';
             gridHtml += `<tr><td class="${rowClass} font-bold text-xs">${getPeriodLabels()[i]}${facTimeHtml}</td>`;
             for(let j = 0; j < 5; j++) {
@@ -55,7 +53,7 @@ function renderTab1() {
                     onchange="fmtFacility(this); updFac('${facId}',${i},${j},this.value)" 
                     oninput="fmtFacilityInput(this)" 
                     onblur="fmtFacility(this)"
-                    onkeydown="handleGridKeydown(event,'${facId}',${i},${j},7,5)"
+                    onkeydown="handleGridKeydown(event,'${facId}',${i},${j},${bellSlots().length},5)"
                     onfocus="handleGridFocus(event)"
                     onclick="handleGridClick(event)"
                     draggable="true"
@@ -109,7 +107,7 @@ function renderTab1() {
     });
 }
 
-window.updFac = function(t, r, c, v) {
+window.updFac = function(t, r, c, v, staged = false) {
     if (state.facilityCompletion?.[t]) {
         showAlert('완료 상태에서는 수정할 수 없습니다.<br>완료를 해제한 뒤 수정하세요.');
         renderTab1();
@@ -124,18 +122,20 @@ window.updFac = function(t, r, c, v) {
         
         for (const cls of classes) {
             const grade = parseInt(cls.split('-')[0]);
-            const gradeIsLower = isLowerGroup(grade);
-            if (r === 3 && gradeIsLower) {
-                showAlert(`${cls}은(는) 1그룹(점심먼저)입니다. 아래 행에 입력하세요.`);
-                renderTab1();
-                return;
+            const slots = bellSlots();
+            const classNum = Number(cls.split('-')[1]);
+            if (!/^\d+-\d+$/.test(cls) || !slots[r].grades.includes(grade) || classNum < 1 || classNum > (state.config[grade+'학년']?.classes || 0)) {
+                showAlert('이 교시를 사용하는 학년과 실제 학급 번호를 확인해 주세요.'); renderTab1(); return;
             }
-            if (r === 4 && !gradeIsLower) {
-                showAlert(`${cls}은(는) 2그룹(수업먼저)입니다. 위 행에 입력하세요.`);
-                renderTab1();
-                return;
+            if (slots[r].period >= state.dailyCounts[grade+'학년'][c]) {
+                showAlert('이 학년은 해당 요일에 이 교시 수업이 없습니다.');renderTab1();return;
             }
-            
+            if (state.teachers.some(teacher => checkFacilityAssignment((teacher.schedule?.[r]?.[c] || '').replace(/\([^)]*\)/g,''),cls))) {
+                showAlert('이 학급은 같은 교시에 전담 수업이 배정되어 있습니다.');renderTab1();return;
+            }
+            if (state.facilities[t].some((row,i) => i !== r && row[c] && overlappingSlots(slots,i,r))) {
+                showAlert('이 시설에 수업 시간이 겹치는 배정이 있습니다.'); renderTab1(); return;
+            }
             // 다른 모든 시설에서 같은 시간에 배정되어 있는지 확인 (동적 시설 지원)
             if (state.facilityList) {
                 for (const otherFacId of state.facilityList) {
@@ -166,11 +166,11 @@ window.updFac = function(t, r, c, v) {
         }
     }
     
-    if (!state.facilities[t]) state.facilities[t] = grid(7, 5);
+    if (!state.facilities[t]) state.facilities[t] = grid(bellSlots().length, 5);
     if (!state.facilities[t][r]) state.facilities[t][r] = Array(5).fill('');
     state.facilities[t][r][c] = v;
-    saveData({facilities: state.facilities});
-    renderTab1();
+    if (!staged) { saveData({facilities: state.facilities}); renderTab1(); }
+    return true;
 };
 
 function updateFacilityNameDisplay() {
@@ -278,7 +278,7 @@ window.resetFacility = function(type) {
     }
     const name = state.facilityNames?.[type] || (type === 'gym' ? '체육관' : type === 'lib' ? '도서관' : '시설');
     showConfirm(`${name} 시간표를 초기화하시겠습니까?`, () => {
-        state.facilities[type] = grid(7, 5);
+        state.facilities[type] = grid(bellSlots().length, 5);
         saveData({ facilities: state.facilities });
         renderTab1();
     });

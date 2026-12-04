@@ -576,7 +576,7 @@ window.resetTeacherAll = function(idx) {
     
     showConfirm(`${t.name} 선생님 정보를 전체 초기화하시겠습니까?`, () => {
         t.assignments = [];
-        t.schedule = grid(7, 5);
+        t.schedule = grid(bellSlots().length, 5);
         t.completed = false;
         saveData({ teachers: state.teachers });
         renderTab2();
@@ -591,13 +591,13 @@ function renderTeacherTimetables() {
     tv.innerHTML = '';
     
     const teacherPeriodLabels = getPeriodLabels();
-    const lowerTimes = state.scheduleTimes?.lower || {};
-    const upperTimes = state.scheduleTimes?.upper || {};
-    const facPeriodKeys = ['1교시','2교시','3교시','4교시','4교시','5교시','6교시'];
+
+
+
     
     state.teachers.forEach((t, idx) => {
         if (!t.schedule || !Array.isArray(t.schedule)) {
-            t.schedule = grid(7,5);
+            t.schedule = grid(bellSlots().length, 5);
         }
         migrateTeacherSchedule(t);
         
@@ -689,12 +689,9 @@ function renderTeacherTimetables() {
         const gridId = `teacher-${idx}`;
         let gridHtml = '';
         const isCompleted = isTeacherCompleted(idx);
-        for(let r = 0; r < 7; r++) {
+        for(let r = 0; r < bellSlots().length; r++) {
             const rowClass = (r === 3) ? 'bg-pink-50' : (r === 4) ? 'bg-indigo-50' : 'bg-gray-50';
-            let facTime = '';
-            if (r === 3) facTime = upperTimes['4교시'] || '';
-            else if (r === 4) facTime = lowerTimes['4교시'] || '';
-            else facTime = lowerTimes[facPeriodKeys[r]] || '';
+            const facTime = bellSlots()[r].time;
             const timeHtml = facTime ? `<br><span class="text-[10px] text-gray-400 font-normal">${facTime}</span>` : '';
             gridHtml += `<tr><td class="${rowClass} font-bold text-xs">${teacherPeriodLabels[r]}${timeHtml}</td>`;
             for(let c = 0; c < 5; c++) {
@@ -717,7 +714,7 @@ function renderTeacherTimetables() {
                 const cellLocked = isCompleted ? 'cell-locked' : '';
                 const cellHover = isCompleted ? '' : 'cursor-pointer hover:bg-indigo-50';
                 const cellOnClick = isCompleted ? '' : `onclick="clickTeacherCell(${idx}, ${r}, ${c})"`;
-                gridHtml += `<td class="${cellClass} ${cellHover} ${cellLocked} h-9" ${cellOnClick}>
+                gridHtml += `<td data-grid="teacher:${t.id}" data-row="${r}" data-col="${c}" class="${cellClass} ${cellHover} ${cellLocked} h-9" ${cellOnClick}>
                     <div class="w-full h-9 text-center text-sm font-medium flex items-center justify-center">${val || ''}</div>
                 </td>`;
             }
@@ -797,7 +794,7 @@ window.onTeacherCellInput = function(teacherIdx, r, c, value) {
         return;
     }
     const t = state.teachers[teacherIdx];
-    if (!t.schedule) t.schedule = grid(7,5);
+    if (!t.schedule) t.schedule = grid(bellSlots().length, 5);
     
     // 입력값 파싱
     const entries = parseScheduleEntries(value);
@@ -846,7 +843,7 @@ window.handleTeacherCellKeydown = function(e, teacherIdx, r, c) {
     if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         const t = state.teachers[teacherIdx];
-        if (!t.schedule) t.schedule = grid(7,5);
+        if (!t.schedule) t.schedule = grid(bellSlots().length, 5);
         t.schedule[r][c] = '';
         saveData({teachers: state.teachers});
         
@@ -864,7 +861,7 @@ window.clickTeacherCell = function(teacherIdx, r, c, event) {
         return;
     }
     const t = state.teachers[teacherIdx];
-    if (!t.schedule) t.schedule = grid(7,5);
+    if (!t.schedule) t.schedule = grid(bellSlots().length, 5);
     
     let currentEntries = parseScheduleEntries(t.schedule[r][c] || '');
     const hasSelection = selectedTeacherClass.teacherIdx === teacherIdx && selectedTeacherClass.classKey;
@@ -982,17 +979,10 @@ function checkAllConflicts(classKey, row, col, source, sourceIdx) {
         const gradeNum = parseInt(cls.split('-')[0]);
         if (isNaN(gradeNum)) continue;
         
-        // 4교시 그룹 검증: upper 4교시(row 3)에 lower 그룹 학년 배정 금지, 반대도
-        if (row === 3 && isLowerGroup(gradeNum)) {
-            const upperLabel = getUpperGradeLabel();
-            return `${cls}은(는) 이 행(4교시-${upperLabel})에 배정할 수 없습니다. 아래 행에 입력하세요.`;
-        }
-        if (row === 4 && !isLowerGroup(gradeNum)) {
-            const lowerLabel = getLowerGradeLabel();
-            return `${cls}은(는) 이 행(4교시-${lowerLabel})에 배정할 수 없습니다. 위 행에 입력하세요.`;
-        }
-        
-        // 교사 시간표 행 === 시설 시간표 행 (둘 다 7행)
+        const slots=bellSlots();
+        if (!slots[row]?.grades.includes(gradeNum)) return '이 학년의 시정표에 해당하는 교시를 선택해 주세요.';
+        if (slots[row].period >= state.dailyCounts[gradeNum+'학년'][col]) return '해당 학년의 요일별 수업 시수를 벗어났습니다.';
+        if (source === 'teacher' && state.teachers[sourceIdx]?.schedule.some((cells,i) => i !== row && cells[col] && overlappingSlots(slots,i,row))) return '이 교사의 다른 수업 시간과 겹칩니다.';
         const facRow = row;
         
         // 시설 배정 확인 (우선순위 1) - 동적 시설 지원
@@ -1046,7 +1036,7 @@ window.addTeacher = function() {
         id: Date.now() * 1024 + crypto.getRandomValues(new Uint16Array(1))[0] % 1024,
         name: '신규', 
         assignments: [], 
-        schedule: grid(7,5)
+        schedule: grid(bellSlots().length, 5)
     }); 
     saveData({teachers: state.teachers}); 
     renderTab2(); 
@@ -1070,7 +1060,7 @@ window.resetTeacherSchedule = function(idx) {
         return;
     }
     showConfirm(`${state.teachers[idx].name} 선생님 시간표를 초기화하시겠습니까?`, () => {
-        state.teachers[idx].schedule = grid(7, 5);
+        state.teachers[idx].schedule = grid(bellSlots().length, 5);
         saveData({ teachers: state.teachers });
         renderTeacherTimetables();
     });
@@ -1088,6 +1078,7 @@ window.toggleTeacherTimetable = function(idx) {
     // 모달 생성
     const modal = document.createElement('div');
     modal.id = 'teacher-timetable-modal';
+    modal.dataset.teacher = t.id;
     modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
     modal.onclick = (e) => {
         if (e.target === modal) modal.remove();
@@ -1095,7 +1086,7 @@ window.toggleTeacherTimetable = function(idx) {
     
     // 시간표 렌더링
     if (!t.schedule || !Array.isArray(t.schedule)) {
-        t.schedule = grid(7,5);
+        t.schedule = grid(bellSlots().length, 5);
     }
     migrateTeacherSchedule(t);
     
@@ -1172,16 +1163,13 @@ window.toggleTeacherTimetable = function(idx) {
     
     // 시간표 그리드 HTML
     const modalPeriodLabels = getPeriodLabels();
-    const modalLowerTimes = state.scheduleTimes?.lower || {};
-    const modalUpperTimes = state.scheduleTimes?.upper || {};
-    const modalPeriodKeys = ['1교시','2교시','3교시','4교시','4교시','5교시','6교시'];
+
+
+
     let gridHtml = '';
-    for(let r = 0; r < 7; r++) {
+    for(let r = 0; r < bellSlots().length; r++) {
         const rowClass2 = (r === 3) ? 'bg-pink-50' : (r === 4) ? 'bg-indigo-50' : 'bg-gray-50';
-        let facTime2 = '';
-        if (r === 3) facTime2 = modalUpperTimes['4교시'] || '';
-        else if (r === 4) facTime2 = modalLowerTimes['4교시'] || '';
-        else facTime2 = modalLowerTimes[modalPeriodKeys[r]] || '';
+        const facTime2 = bellSlots()[r].time;
         const timeHtml2 = facTime2 ? `<br><span class="text-[10px] text-gray-400 font-normal">${facTime2}</span>` : '';
         gridHtml += `<tr><td class="${rowClass2} font-bold text-xs p-2">${modalPeriodLabels[r]}${timeHtml2}</td>`;
         for(let c = 0; c < 5; c++) {
@@ -1190,7 +1178,7 @@ window.toggleTeacherTimetable = function(idx) {
             const cellLocked = isCompleted ? 'cell-locked' : '';
             const cellOnClick = isCompleted ? '' : `onclick="clickTeacherCell(${idx}, ${r}, ${c})"`;
             const cellKeydown = isCompleted ? '' : `onkeydown="handleTeacherCellKeydown(event, ${idx}, ${r}, ${c})" tabindex="0"`;
-            gridHtml += `<td class="h-12 border ${cellHover} ${cellLocked}" 
+            gridHtml += `<td data-grid="teacher:${t.id}" data-row="${r}" data-col="${c}" class="h-12 border ${cellHover} ${cellLocked}"
                 ${cellOnClick}
                 ${cellKeydown}>
                 <div class="w-full h-full text-center text-sm font-medium flex items-center justify-center">${val || ''}</div>

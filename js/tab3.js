@@ -8,7 +8,7 @@ function initEditorSelector() {
     const grades = ['1학년', '2학년', '3학년', '4학년', '5학년', '6학년'];
     gradeSel.innerHTML = '';
     grades.forEach(gr => {
-        if (state.config[gr]) {
+        if (state.config[gr]?.classes > 0) {
             gradeSel.innerHTML += `<option value="${gr}">${gr}</option>`;
         }
     });
@@ -23,7 +23,7 @@ function initEditorSelector() {
         currentClass = parseInt(clsPart.replace('반','')) || 1;
     }
     
-    if (!currentGrade || !state.config[currentGrade]) {
+    if (!currentGrade || !state.config[currentGrade]?.classes) {
         currentGrade = gradeSel.options[0]?.value;
     }
     populateEditorClassOptions(currentGrade, currentClass);
@@ -31,8 +31,7 @@ function initEditorSelector() {
     gradeSel.value = currentGrade;
     const finalClass = classSel.value || '1';
     const key = `${currentGrade}-${finalClass}반`;
-    if (!editorState.classKey) editorState.classKey = key;
-    loadEditor(editorState.classKey);
+    loadEditor(key);
 }
 
 function populateEditorClassOptions(gradeLabel, selectedClassNum) {
@@ -69,13 +68,14 @@ window.onEditorClassChange = function() {
 };
 
 window.loadEditor = function(k) { 
+    const changedClass = editorState.classKey !== k;
     editorState.classKey = k; 
-    editorState.selectedSubj = null; 
+    if (changedClass) editorState.selectedSubj = null;
     
     // 팔레트 초기 렌더링 (한 번만)
     const paletteJeondam = document.getElementById('palette-jeondam');
     const paletteDamim = document.getElementById('palette-damim');
-    if (!paletteJeondam || paletteJeondam.children.length === 0) {
+    if (changedClass || !paletteJeondam || paletteJeondam.children.length === 0) {
     renderPalette(); 
     } else {
         // 이미 렌더링되어 있으면 카운트만 업데이트
@@ -120,12 +120,7 @@ function renderEditorGrid() {
             
             // 시설 배정 확인 (동적 시설 지원)
             let fac = '';
-            let facRow = i;
-            if (i === 3) {
-                facRow = isLowerGroup(gradeNum) ? 4 : 3;
-            } else if (i >= 4) {
-                facRow = i + 1;
-            }
+            const facRow = slotFor(i, gradeNum);
             
             if (state.facilityList) {
                 const assignedFacilities = [];
@@ -197,7 +192,7 @@ function renderEditorGrid() {
             
             const isLocked = isCompleted && !isFixed;
             if (isLocked) {
-                cls += 'cell-locked';
+                cls += ' cell-locked';
             }
             
             // Delete 키 지원을 위한 tabindex 추가
@@ -205,9 +200,9 @@ function renderEditorGrid() {
             const keydownHandler = (!isFixed && !isLocked) ? `onkeydown="handleClassCellKeydown(event, ${i}, ${j})"` : '';
             
             if (isFixed || isLocked) {
-                h += `<td class="${cls}">${txt}</td>`;
+                h += `<td data-grid="class:${k}" data-row="${i}" data-col="${j}" class="${cls}">${txt}</td>`;
             } else {
-                h += `<td class="${cls}" onclick="clickCell(${i},${j})" ${tabindex} ${keydownHandler}>${txt}</td>`;
+                h += `<td data-grid="class:${k}" data-row="${i}" data-col="${j}" class="${cls}" onclick="clickCell(${i},${j})" ${tabindex} ${keydownHandler}>${txt}</td>`;
             }
         }
         h += '</tr>';
@@ -443,9 +438,7 @@ function updatePaletteCounts() {
 }
 
 function getFacilityRow(classRow, gradeNum) {
-    if (classRow < 3) return classRow;
-    if (classRow === 3) return isLowerGroup(gradeNum) ? 4 : 3;
-    return classRow + 1;
+    return slotFor(classRow, gradeNum);
 }
 
 function isFacilityAssigned(classRow, col, classKey, gradeNum) {
@@ -675,13 +668,13 @@ window.downloadExcel = function() {
         const classNum = parseInt(k.split('-')[1]);
         
         classPeriods.forEach((p, i) => {
-            const row = [p];
+            const row = [p+" "+(state.scheduleTimes[getScheduleGroup(gradeNum)]?.[p] || "")];
             for (let j = 0; j < 5; j++) {
                 const cellValue = tt[i] ? tt[i][j] || '' : '';
                 const facilityNames = typeof getFacilityNamesForClass === 'function'
                     ? getFacilityNamesForClass(gradeNum, classNum, i, j)
                     : [];
-                row.push(facilityNames.length ? facilityNames.join('+') : cellValue);
+                row.push(facilityNames.length ? facilityNames.join('+') : (getTeacherSubjectForClass(gradeNum,classNum,i,j) || cellValue));
             }
             data.push(row);
         });
