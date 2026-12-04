@@ -41,20 +41,6 @@ function updateWorkNav() {
         btn.onclick=()=>heading.scrollIntoView({block:'start'});
         nav.append(btn);
     }
-    const step=Number(activeTab.slice(-1));
-    const mobile=document.querySelector('#mobile-functions nav');
-    mobile.replaceChildren();
-    const heading=document.createElement('strong');
-    heading.textContent='기능별 도움말';
-    nav.append(heading);
-    demoScenes[step].forEach(([name],i)=>{
-        for(const menu of [nav,mobile]){
-            const button=document.createElement('button');
-            button.textContent='▷ '+name;
-            button.onclick=()=>openDemo(step,i);
-            menu.append(button);
-        }
-    });
     document.querySelector('main').dataset.step=activeTab;
 }
 function goToIncomplete(){

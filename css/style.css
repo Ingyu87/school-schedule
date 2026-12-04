@@ -360,8 +360,6 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
 .demo-scene-menu{display:flex;align-items:center;gap:8px;margin:12px 16px 0;font-size:13px}.demo-scene-menu select{min-width:0;flex:1}.demo-selected{box-shadow:inset 0 0 0 2px #3568dc}#demo-content output{grid-column:1/-1;color:#146044;font-weight:600;min-height:1.5em}#demo-content caption{text-align:left;font-weight:600;margin-bottom:4px}#demo-content td,#demo-content th{width:auto}
 #phase-hint{position:sticky;top:0;z-index:8;background:#eaf2ff;color:#173b70;border:1px solid #aac5ed;padding:8px 12px;margin-bottom:8px;font-size:14px}
 #phase-hint button{color:#194fa8;text-decoration:underline;margin-left:8px}.tab-btn[data-phase=done]:before{content:'✓ ';color:#23735d}
-#mobile-functions{display:none}
-@media(max-width:1050px){#mobile-functions{display:block;padding:6px 0;font-size:13px;color:#224e8d}#mobile-functions button{display:block;text-align:left;padding:5px}}
 #mobile-menu-button,#mobile-subject-label{display:none}
 @media(max-width:760px),(max-height:500px) and (max-width:950px){
  body:has(#work-nav)>header{position:relative}

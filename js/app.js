@@ -12,7 +12,6 @@ window.switchTab = function(id) {
     document.getElementById('teacher-timetable-modal')?.remove();
     if (activeTab !== id) {
         document.querySelector('main').scrollTop = 0;
-        document.getElementById('mobile-functions').open = false;
     }
     activeTab = id;
     ['tab0','tab1','tab2','tab3'].forEach(t => {
