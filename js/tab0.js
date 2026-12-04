@@ -361,8 +361,8 @@ function renderCommonAllocations() {
     
     sanitizeCommonAllocations();
     caBody.innerHTML = '';
-    ['3학년','4학년','5학년','6학년'].forEach((gr, idx) => {
-        const gradeNum = idx + 3;
+    Object.keys(state.config).forEach(gr => {
+        const gradeNum = parseInt(gr);
         let list = getGradeAllocations(gr);
         
         let currentJeondam = 0;
@@ -395,7 +395,6 @@ function renderCommonAllocations() {
             </span>`).join('') || '<span class="text-gray-400 text-sm">없음</span>';
         // 보건만 전담 과목에서 제외 (시수만 반영)
         const excluded = new Set(['보건','체육(보건)']);
-        if (gr === '5학년') excluded.add('체육');
         let selectOpts = SUBJECT_NAMES.filter(s => !excluded.has(s)).map(s => `<option value="${s}">${s}</option>`).join('');
         
         const remainJeondam = Math.max(0, targetJeondam - currentJeondam);
@@ -475,11 +474,8 @@ window.addAlloc = function(gradeNum) {
         return;
     }
     
-    // 보건/5학년 체육은 전담 과목에서 제외
-    if (subj === '보건' || subj === '체육(보건)' || (gradeNum === 5 && subj === '체육')) {
-        showAlert(gradeNum === 5 && subj === '체육' 
-            ? "5학년 체육은 보건 시수로만 관리됩니다.<br>전담 과목에서 제외됩니다."
-            : "보건은 전담 과목으로 추가할 수 없습니다.<br>시수만 반영됩니다.");
+    if (subj === '보건' || subj === '체육(보건)') {
+        showAlert("보건은 전담 과목으로 추가할 수 없습니다.<br>시수만 반영됩니다.");
         return;
     }
     

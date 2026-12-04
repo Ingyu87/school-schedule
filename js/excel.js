@@ -227,7 +227,7 @@ function getFacilitySymbol(gradeNum, classNum, period, day) {
         state.facilityList.forEach((facId, idx) => {
             if (state.facilities[facId] && state.facilities[facId][facRow]) {
                 const facValue = state.facilities[facId][facRow][day] || '';
-                if (facValue.includes(classKey)) {
+                if (checkFacilityAssignment(facValue, classKey)) {
                     // 기본 시설은 기존 기호 사용, 추가 시설은 숫자
                     if (facId === 'gym') {
                         symbols.push('◎');
@@ -244,14 +244,14 @@ function getFacilitySymbol(gradeNum, classNum, period, day) {
         // 기존 호환성
         if (state.facilities.gym && state.facilities.gym[facRow]) {
             const gymValue = state.facilities.gym[facRow][day] || '';
-            if (gymValue.includes(classKey)) {
+            if (checkFacilityAssignment(gymValue, classKey)) {
                 return '◎';
             }
         }
         
         if (state.facilities.lib && state.facilities.lib[facRow]) {
             const libValue = state.facilities.lib[facRow][day] || '';
-            if (libValue.includes(classKey)) {
+            if (checkFacilityAssignment(libValue, classKey)) {
                 return '◉';
             }
         }
@@ -261,16 +261,14 @@ function getFacilitySymbol(gradeNum, classNum, period, day) {
 }
 
 // 시설 이름 반환 (동적 시설 지원)
-function getFacilityNamesForClass(gradeNum, classNum, period, day) {
+function getFacilityNamesForClass(gradeNum, classNum, period, day, facRow = slotFor(period, gradeNum)) {
     const classKey = `${gradeNum}-${classNum}`;
-    const facRow = slotFor(period, gradeNum);
-    
     const names = new Set();
     if (state.facilityList) {
         state.facilityList.forEach(facId => {
             if (state.facilities[facId] && state.facilities[facId][facRow]) {
                 const facValue = state.facilities[facId][facRow][day] || '';
-                if (facValue.includes(classKey)) {
+                if (checkFacilityAssignment(facValue, classKey)) {
                     const displayName = typeof getFacilityDisplayName === 'function'
                         ? getFacilityDisplayName(facId) : (state.facilityNames?.[facId] || facId);
                     names.add(displayName);
@@ -280,13 +278,13 @@ function getFacilityNamesForClass(gradeNum, classNum, period, day) {
     } else {
         if (state.facilities.gym && state.facilities.gym[facRow]) {
             const gymValue = state.facilities.gym[facRow][day] || '';
-            if (gymValue.includes(classKey)) {
+            if (checkFacilityAssignment(gymValue, classKey)) {
                 names.add(typeof getFacilityDisplayName === 'function' ? getFacilityDisplayName('gym') : (state.facilityNames?.gym || '느티홀 (체육관)'));
             }
         }
         if (state.facilities.lib && state.facilities.lib[facRow]) {
             const libValue = state.facilities.lib[facRow][day] || '';
-            if (libValue.includes(classKey)) {
+            if (checkFacilityAssignment(libValue, classKey)) {
                 names.add(typeof getFacilityDisplayName === 'function' ? getFacilityDisplayName('lib') : (state.facilityNames?.lib || '글샘터 (도서관)'));
             }
         }
@@ -296,11 +294,9 @@ function getFacilityNamesForClass(gradeNum, classNum, period, day) {
 }
 
 // 전담 교사 시간표에서 과목 추출
-function getTeacherSubjectForClass(gradeNum, classNum, period, day) {
+function getTeacherSubjectForClass(gradeNum, classNum, period, day, teacherRow = slotFor(period, gradeNum)) {
     const classKey = `${gradeNum}-${classNum}`;
     const subjects = new Set();
-    const teacherRow = classRowToTeacherRow(period, gradeNum);
-    
     state.teachers.forEach(t => {
         const schedule = t.schedule;
         if (!schedule || !schedule[teacherRow]) return;

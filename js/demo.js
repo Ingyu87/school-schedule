@@ -49,7 +49,6 @@ function preparePreview(tab, feature) {
     if(tab>1)state.allocations.common['3학년']=['영어(2)'];
     if(tab===2 && feature>=2)state.teachers[0].assignments=[{grade:3,classNum:1,subject:'영어',hours:2}];
     state.teachers.forEach(t=>{t.completed=tab>2;migrateTeacherSchedule(t);});
-    state.curriculum['3학년']={국어:5,수학:4,영어:2};
     initTimetables();
     editorState.classKey='3학년-1반';
     document.querySelectorAll('.modal-overlay,#teacher-timetable-modal').forEach(el=>el.remove());
@@ -59,6 +58,7 @@ function preparePreview(tab, feature) {
     scheduleReady=true;
     lastWorkflowStep=tab;
     switchTab('tab'+tab);
+    if (tab === 3 && feature === 3) doAutoFill();
 }
 frame.onload=()=>{frameReady=true;if(demoDialog.open)startScene(position);};
 function startScene(index){

@@ -122,6 +122,11 @@ function saveData(changes, replace = false) {
                 if (layout(edit.before) !== layout(after) && (JSON.stringify(edit.before.facilities) !== JSON.stringify(remote.facilities) || JSON.stringify(edit.before.teachers) !== JSON.stringify(remote.teachers))) {
                     throw Error('시설 또는 전담 배정이 변경되었습니다. 최신 자료에서 시정표를 다시 적용해 주세요.');
                 }
+                if (!replace && JSON.stringify(edit.before) !== JSON.stringify(remote)) {
+                    const slots = bellSlots(remote);
+                    syncTools.checkConcurrentGrids(edit.before, after, remote,
+                        (a,b) => a === b || (slots[a] && slots[b] && overlappingSlots(slots,a,b)));
+                }
                 committed = replace ? after : syncTools.mergeEdit(edit.before, after, remote);
                 committedRevision = (snap.data()?._revision || 0) + 1;
                 tx.set(scheduleRef, { ...syncTools.pack(committed), _revision: committedRevision, _writer: writerId });

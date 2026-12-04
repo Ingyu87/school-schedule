@@ -118,56 +118,9 @@ function renderEditorGrid() {
                 continue;
             }
             
-            // 시설 배정 확인 (동적 시설 지원)
-            let fac = '';
-            const facRow = slotFor(i, gradeNum);
-            
-            if (state.facilityList) {
-                const assignedFacilities = [];
-                for (const facId of state.facilityList) {
-                    if (state.facilities[facId] && state.facilities[facId][facRow]) {
-                        if (checkFacilityAssignment(state.facilities[facId][facRow][j], shortK)) {
-                            const displayName = typeof getFacilityDisplayName === 'function'
-                                ? getFacilityDisplayName(facId) : (state.facilityNames[facId] || facId);
-                            assignedFacilities.push(displayName);
-                        }
-                    }
-                }
-                if (assignedFacilities.length > 0) {
-                    fac = assignedFacilities.join('+');
-                }
-            } else {
-                // 기존 호환성
-                if (state.facilities.gym && state.facilities.gym[facRow] && checkFacilityAssignment(state.facilities.gym[facRow][j], shortK)) {
-                    fac = '체육(강당)';
-                }
-                if (state.facilities.lib && state.facilities.lib[facRow] && checkFacilityAssignment(state.facilities.lib[facRow][j], shortK)) {
-                    fac = fac ? fac + '+도서관' : '국어(도서관)';
-                }
-            }
-            
-            // 전담 교사 시간표에서 배정 확인 (보건 제외)
-            // 교사 시간표는 7행 (시설과 동일), 학급은 6행이므로 facRow 사용
-            let teacherSubjs = [];
-            state.teachers.forEach(t => {
-                if (t.schedule && t.schedule[facRow] && t.schedule[facRow][j]) {
-                    const entries = parseScheduleEntries(t.schedule[facRow][j]);
-                    entries.forEach(entry => {
-                        if (entry.classKey === shortK) {
-                            let displaySubj = entry.subject;
-                            if (!displaySubj) {
-                                const assign = (t.assignments || []).find(a => a.grade == gradeNum && a.classNum == classNum);
-                                if (assign) displaySubj = assign.subject.replace('[특수]', '');
-                            }
-                            if (displaySubj && !displaySubj.includes('보건') && !teacherSubjs.includes(displaySubj)) {
-                                teacherSubjs.push(displaySubj);
-                            }
-                        }
-                    });
-                }
-            });
-            const teacherSubj = teacherSubjs.join(', ');
-            
+            const row = slotFor(i, gradeNum);
+            const fac = getFacilityNamesForClass(gradeNum, classNum, i, j, row).join('+');
+            const teacherSubj = getTeacherSubjectForClass(gradeNum, classNum, i, j, row);
             let v = state.timetables[k] ? state.timetables[k][i][j] : '';
             let cls = 'tt-cell '; 
             let txt = '';
@@ -220,6 +173,7 @@ function renderPalette() {
     const k = editorState.classKey;
     if (!k) return;
     const gr = k.split('-')[0];
+    const {counts} = classHours(k);
     const pj = document.getElementById('palette-jeondam'); 
     if (!pj) return;
     
@@ -242,7 +196,7 @@ function renderPalette() {
     jList.forEach(s => {
         let name = s.split('(')[0];
         let tgt = parseFloat(s.match(/\(([\d.]+)\)/)?.[1] || 0);
-        let cur = countUse(k, name);
+        let cur = (counts.get(name) || 0);
         let active = editorState.selectedSubj === name ? 'active' : '';
         let st = cur >= tgt ? 'done' : '';
         // 전담 과목도 학급 시간표에서 선택 가능 (단, 전담/시설 배정 시간은 여전히 잠금)
@@ -257,7 +211,7 @@ function renderPalette() {
     Object.keys(subjs).forEach(s => {
         let tgt = subjs[s];
         if(tgt > 0) {
-            let cur = countUse(k, s);
+            let cur = (counts.get(s) || 0);
             let active = editorState.selectedSubj === s ? 'active' : '';
             let st = cur >= tgt ? 'done' : '';
             pd.innerHTML += `<div class="palette-item ${active}" onclick="selSubj('${s}')"><span class="text-sm">${s}</span><span class="count-badge ${st}">${cur}/${tgt}</span></div>`;
@@ -265,96 +219,26 @@ function renderPalette() {
     });
 }
 
-function countUse(k, s) {
-    let c = 0;
-    const gr = k.split('-')[0];
-    const gradeNum = parseInt(gr);
-    const classNum = parseInt(k.split('-')[1]);
-    const sk = k.replace('학년-','-').replace('반','');
-    
-    // 시간표에서 직접 입력된 과목 카운트
-    if (state.timetables[k]) {
-        state.timetables[k].forEach(r => r.forEach(v => { if(v === s) c++; }));
-    }
-    
-    // 시설 배정 카운트 (동적 시설 지원)
-    // 체육과 국어는 기본 시설(gym, lib)에만 해당하지만, 다른 시설도 확인
-    if (state.facilityList) {
-        state.facilityList.forEach(facId => {
-            if (state.facilities[facId]) {
-                state.facilities[facId].forEach(r => {
-                    if (r) r.forEach(v => {
-                        if (v) {
-                            const classes = v.split('/').map(x => x.trim());
-                            if (classes.includes(sk)) {
-                                // 체육은 gym, 국어는 lib에만 카운트 (기존 로직 유지)
-                                if ((s === '체육' && facId === 'gym') || (s === '국어' && facId === 'lib')) {
-                                    c += 1;
-                                }
-                            }
-                        }
-                    });
-                });
-            }
-        });
-    } else {
-        // 기존 호환성
-        if(s === '체육' && state.facilities.gym) {
-            state.facilities.gym.forEach(r => {
-                if (r) r.forEach(v => {
-                    if (v) {
-                        const classes = v.split('/').map(x => x.trim());
-                        if (classes.includes(sk)) {
-                            c += 1;
-                        }
-                    }
-                });
-            });
-        }
-        if(s === '국어' && state.facilities.lib) {
-            state.facilities.lib.forEach(r => {
-                if (r) r.forEach(v => {
-                    if (v) {
-                        const classes = v.split('/').map(x => x.trim());
-                        if (classes.includes(sk)) {
-                            c += 1;
-                        }
-                    }
-                });
-            });
+function classHours(key) {
+    const [gradeLabel, classLabel] = key.split('-');
+    const grade = parseInt(gradeLabel), classNum = parseInt(classLabel);
+    const slots = bellSlots();
+    const counts = new Map();
+    const empty = [];
+    for (let day = 0; day < 5; day++) {
+        for (let period = 0; period < state.dailyCounts[gradeLabel][day]; period++) {
+            const row = slotFor(period, grade, slots);
+            const facilities = getFacilityNamesForClass(grade, classNum, period, day, row);
+            const subject = facilities.join('+') || getTeacherSubjectForClass(grade, classNum, period, day, row)
+                || state.timetables[key]?.[period]?.[day];
+            if (subject) counts.set(subject, (counts.get(subject) || 0) + 1);
+            else empty.push('월화수목금'[day] + ' ' + (period + 1) + '교시');
         }
     }
-    
-    // 전담 교사 시간표에서 배정된 과목 카운트 (보건 제외)
-    state.teachers.forEach(t => {
-        // 이 교사가 해당 반에 해당 과목을 가르치는지 확인
-        const assignment = (t.assignments || []).find(a => {
-            const displaySubj = a.subject.replace('[특수]', '');
-            // 보건은 전담 시간표에서 카운트하지 않음
-            if (displaySubj.includes('보건')) return false;
-            return a.grade == gradeNum && a.classNum == classNum && 
-                   (a.subject === s || displaySubj === s);
-        });
-        
-        if (assignment && t.schedule) {
-            t.schedule.forEach(row => {
-                row.forEach(cell => {
-                    if (!cell) return;
-                    const entries = parseScheduleEntries(cell);
-                    entries.forEach(entry => {
-                        if (entry.classKey === sk) {
-                            // 과목명이 명시되어 있을 때만 카운트 (과목명 없으면 카운트하지 않음)
-                            if (entry.subject && entry.subject === s) {
-                                c++;
-                            }
-                        }
-                    });
-                });
-            });
-        }
-    });
-    
-    return c;
+    return {counts, empty};
+}
+function countUse(key, subject) {
+    return classHours(key).counts.get(subject) || 0;
 }
 
 window.selSubj = function(s) { 
@@ -405,6 +289,7 @@ function updatePaletteCounts() {
     const k = editorState.classKey;
     if (!k) return;
     const gr = k.split('-')[0];
+    const {counts} = classHours(k);
     
     // 전담 과목
     const paletteJeondam = document.getElementById('palette-jeondam');
@@ -413,7 +298,7 @@ function updatePaletteCounts() {
             const subjName = item.querySelector('span:first-child')?.textContent;
             const badge = item.querySelector('.count-badge');
             if (subjName && badge) {
-                const cur = countUse(k, subjName);
+                const cur = (counts.get(subjName) || 0);
                 const tgt = badge.textContent.split('/')[1];
                 badge.textContent = `${cur}/${tgt}`;
                 badge.className = `count-badge ${cur >= parseFloat(tgt) ? 'done' : ''}`;
@@ -428,7 +313,7 @@ function updatePaletteCounts() {
             const subjName = item.querySelector('span:first-child')?.textContent;
             const badge = item.querySelector('.count-badge');
             if (subjName && badge) {
-                const cur = countUse(k, subjName);
+                const cur = (counts.get(subjName) || 0);
                 const tgt = badge.textContent.split('/')[1];
                 badge.textContent = `${cur}/${tgt}`;
                 badge.className = `count-badge ${cur >= parseFloat(tgt) ? 'done' : ''}`;
@@ -464,37 +349,8 @@ function isFacilityAssigned(classRow, col, classKey, gradeNum) {
 }
 
 function isTeacherAssigned(classRow, col, classKey) {
-    const gradeNum = parseInt(classKey.split('-')[0]);
-    const classNum = parseInt(classKey.split('-')[1]);
-    
-    // 학급 시간표 행 → 교사 시간표 행 (7행 구조)
-    const teacherRow = getFacilityRow(classRow, gradeNum);
-    
-    for (const t of state.teachers) {
-        if (t.schedule && t.schedule[teacherRow] && t.schedule[teacherRow][col]) {
-            const entries = t.schedule[teacherRow][col].split('/').map(x => {
-                // "4-1(과학)" 형태면 "4-1"만 추출
-                const match = x.trim().match(/^(\d+-\d+)/);
-                return match ? match[1] : x.trim();
-            });
-            
-            // 해당 반이 배정되어 있는지 확인
-            if (entries.includes(classKey)) {
-                // 보건이 아닌 과목이 있는지 확인
-                const hasNonBogun = (t.assignments || []).some(a => {
-                    if (a.grade == gradeNum && a.classNum == classNum) {
-                        const displaySubj = a.subject.replace('[특수]', '');
-                        return !displaySubj.includes('보건');
-                    }
-                    return false;
-                });
-                if (hasNonBogun) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
+    const [grade, classNum] = classKey.split('-').map(Number);
+    return Boolean(getTeacherSubjectForClass(grade, classNum, classRow, col));
 }
 
 // 학급 시간표 셀 키보드 핸들러
@@ -596,7 +452,7 @@ window.autoFill = function() {
         showAlert('완료 상태에서는 수정할 수 없습니다.<br>완료를 해제한 뒤 수정하세요.');
         return;
     }
-    showConfirm('전담 과목을 자동 배치하시겠습니까?', doAutoFill);
+    showConfirm('남은 과목을 빈 교시에 자동으로 배치할까요?', doAutoFill);
 };
 
 function doAutoFill() {
@@ -605,20 +461,12 @@ function doAutoFill() {
     const gradeNum = parseInt(gr);
     const sk = k.replace('학년-','-').replace('반','');
     const dailyLimit = state.dailyCounts[gr] || [4,5,5,5,4];
-    let pool = [];
-    // 담임 과목만 자동채우기 (전담 과목 제외)
-    let subjs = state.curriculum[gr] || {};
-    let jList = getGradeAllocations(gr);
-    Object.keys(subjs).forEach(s => {
-        // 전담 과목이 아닌 담임 과목만
-        if(!jList.some(x => x.startsWith(s))) {
-            let tgt = subjs[s];
-            if(tgt > 0) {
-                let cur = countUse(k, s);
-                for(let x = 0; x < (tgt - cur); x++) pool.push(s);
-            }
-        }
-    });
+    const pool = [];
+    const {counts} = classHours(k);
+    for (const [subject, target] of Object.entries(state.curriculum[gr] || {})) {
+        const remaining = target - (counts.get(subject) || 0);
+        for (let n = 1; n <= remaining; n++) pool.push(subject);
+    }
     for(let r = 0; r < 6; r++) {
         for(let c = 0; c < 5; c++) {
             if(r >= dailyLimit[c]) continue;
@@ -787,6 +635,24 @@ window.toggleClassCompletion = function() {
     if (!editorState.classKey) return;
     
     const checkbox = document.getElementById('current-class-completed');
+    if (checkbox.checked) {
+        const key = editorState.classKey;
+        const {counts, empty} = classHours(key);
+        const targets = state.curriculum[key.split('-')[0]] || {};
+        const issues = [];
+        if (empty.length) issues.push('빈 교시 ' + empty.length + '칸 (' + empty[0] + ' 등)');
+        for (const subject of new Set([...Object.keys(targets), ...counts.keys()])) {
+            const delta = (targets[subject] || 0) - (counts.get(subject) || 0);
+            if (delta) issues.push(subject + ' ' + Math.abs(delta) + '시간 ' + (delta > 0 ? '부족' : '초과'));
+        }
+        if (issues.length) {
+            checkbox.checked = false;
+            const message = document.createElement('div');
+            message.textContent = issues.join(' · ');
+            showAlert('시간표를 확인해 주세요.<br>' + message.innerHTML);
+            return;
+        }
+    }
     state.timetableCompletion[editorState.classKey] = checkbox.checked;
     if (checkbox.checked) {
         editorState.selectedSubj = null;
