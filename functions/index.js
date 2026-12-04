@@ -20,8 +20,8 @@ exports.configureSchoolRoom = onCall(options, async request => {
         throw new HttpsError('permission-denied', '담당자 로그인이 필요합니다.');
     const { name, password, room } = credentials(data);
     const target = data.target;
-    if (password.length < 10 || typeof target !== 'string' || !/^(schools|workspaces)\/[^/]+$/.test(target))
-        throw new HttpsError('invalid-argument', '비밀번호는 10자 이상 입력해 주세요.');
+    if (password.length < 4 || typeof target !== 'string' || !/^(schools|workspaces)\/[^/]+$/.test(target))
+        throw new HttpsError('invalid-argument', '비밀번호는 4자 이상 입력해 주세요.');
     const salt = randomBytes(16).toString('hex');
     const hash = (await derive(password, salt, 32)).toString('hex');
     await db.runTransaction(async tx => {

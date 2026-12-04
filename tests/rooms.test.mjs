@@ -14,7 +14,7 @@ test('password admission, concurrent edits, rotation and isolation', async () =>
     const api = require('../functions/index.js');
     const env = await initializeTestEnvironment({projectId, firestore:{rules:await readFile(new URL('../firestore.rules',import.meta.url),'utf8')}});
     const call = (uid, provider, data) => ({auth:{uid,token:{email:'owner@example.com',email_verified:true,firebase:{sign_in_provider:provider}}},data,rawRequest:{ip:'127.0.0.1'}});
-    const params = {name:'가상학교',password:'only-for-local-test',target:'workspaces/owner'};
+    const params = {name:'가상학교',password:'1234',target:'workspaces/owner'};
     const login = (uid, password=params.password) => api.joinSchoolRoom.run(call(uid,'anonymous',{...params,password}));
     const configure = (uid, password) => api.configureSchoolRoom.run(call(uid,'google.com',{...params,password}));
     const room = uid => doc(env.authenticatedContext(uid,{firebase:{sign_in_provider:'anonymous'}}).firestore(),'workspaces/owner/data/schedule');
@@ -23,6 +23,7 @@ test('password admission, concurrent edits, rotation and isolation', async () =>
         await env.clearFirestore();
         await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'workspaces/owner'),{school:params.name});});
         await assert.rejects(configure('stranger',params.password));
+        await assert.rejects(configure('owner','123'));
         await configure('owner',params.password);
         await assert.rejects(login('stranger','wrong-password'));
         await assertFails(getDocFromServer(room('stranger')));

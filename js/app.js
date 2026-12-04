@@ -1,7 +1,27 @@
 // 앱 초기화 및 탭 관리
 
+const workflowLabels = ['기초 설정','시설 시간표','교과전담 시간표','담임 학급 시간표'];
+function currentStep(data = state) {
+    if (!data.tabCompletion?.tab0) return 0;
+    if (!data.facilityList?.length || !data.facilityList.every(id => data.facilityCompletion?.[id])) return 1;
+    return data.teachers.every(t => t.completed) ? 3 : 2;
+}
+window.reopenStep = function() {
+    const step = currentStep();
+    if (!step) return;
+    if (!confirm(workflowLabels[step-1]+' 단계로 돌아갈까요? 시간표 내용은 보존하고, 이 단계부터 완료 여부를 다시 확인합니다. 공동 작업자에게도 적용됩니다.')) return;
+    if (step === 1) state.tabCompletion.tab0 = false;
+    if (step <= 2) {
+        state.facilityCompletion = {};
+        state.tabCompletion.tab1 = false;
+    }
+    state.teachers.forEach(t => { t.completed = false; });
+    state.timetableCompletion = {};
+    saveData();
+    updateTabAccessibility();
+};
 window.switchTab = function(id) {
-    if (document.getElementById('btn-' + id)?.disabled) return;
+    if (id !== 'tab'+currentStep()) return;
     activeTab = id;
     ['tab0','tab1','tab2','tab3'].forEach(t => {
         const el = document.getElementById(t);
@@ -16,6 +36,7 @@ window.switchTab = function(id) {
 };
 
 function renderCurrentTab() {
+    if (activeTab !== 'tab'+currentStep()) { updateTabAccessibility(); return; }
     if(activeTab === 'tab0') renderTab0();
     if(activeTab === 'tab1') renderTab1();
     if(activeTab === 'tab2') renderTab2();
@@ -27,65 +48,18 @@ function renderCurrentTab() {
 
 // 탭 및 버튼 활성화 제어
 function updateTabAccessibility() {
-    // 탭 완료 상태 확인
-    const tab0Completed = state.tabCompletion?.tab0 || false;
-    const tab1Completed = checkAllFacilitiesCompleted();
-    const allTeachersCompleted = state.teachers.every(t => t.completed);
-    
-    // Tab 1 (시설 시간표) 활성화/비활성화
-    const tab1Btn = document.getElementById('btn-tab1');
-    if (tab1Btn) {
-        if (tab0Completed) {
-            tab1Btn.disabled = false;
-            tab1Btn.classList.remove('opacity-50', 'cursor-not-allowed');
-            tab1Btn.title = '';
-        } else {
-            tab1Btn.disabled = true;
-            tab1Btn.classList.add('opacity-50', 'cursor-not-allowed');
-            tab1Btn.title = '0번 탭(기초 설정)을 완료해야 합니다';
-        }
-    }
-    
-    // Tab 2 (교과전담 교사별 시간표) 활성화/비활성화
-    const tab2Btn = document.getElementById('btn-tab2');
-    if (tab2Btn) {
-        if (tab0Completed && tab1Completed) {
-            tab2Btn.disabled = false;
-            tab2Btn.classList.remove('opacity-50', 'cursor-not-allowed');
-            tab2Btn.title = '';
-        } else {
-            tab2Btn.disabled = true;
-            tab2Btn.classList.add('opacity-50', 'cursor-not-allowed');
-            if (!tab0Completed) {
-                tab2Btn.title = '0번 탭(기초 설정)을 완료해야 합니다';
-            } else if (!tab1Completed) {
-                tab2Btn.title = '1번 탭(시설 시간표)을 완료해야 합니다';
-            }
-        }
-    }
-    
-    // Tab 3 (학급 시간표) 활성화/비활성화
-    const tab3Btn = document.getElementById('btn-tab3');
-    if (tab3Btn) {
-        if (tab0Completed && tab1Completed && allTeachersCompleted) {
-            tab3Btn.disabled = false;
-            tab3Btn.classList.remove('opacity-50', 'cursor-not-allowed');
-            tab3Btn.title = '';
-        } else {
-            tab3Btn.disabled = true;
-            tab3Btn.classList.add('opacity-50', 'cursor-not-allowed');
-            if (!tab0Completed) {
-                tab3Btn.title = '0번 탭(기초 설정)을 완료해야 합니다';
-            } else if (!tab1Completed) {
-                tab3Btn.title = '1번 탭(시설 시간표)을 완료해야 합니다';
-            } else {
-                tab3Btn.title = '모든 전담 교사 시간표를 완료해야 합니다';
-            }
-        }
-    }
-    
-    if (document.getElementById('btn-' + activeTab)?.disabled) {
-        switchTab(!tab0Completed ? 'tab0' : !tab1Completed ? 'tab1' : 'tab2');
+    const step = currentStep();
+    const allTeachersCompleted = step === 3;
+    workflowLabels.forEach((label,i) => {
+        const button = document.getElementById('btn-tab'+i);
+        button.disabled = i !== step;
+        button.title = i === step ? '현재 작성 단계' : i < step ? '완료된 단계' : workflowLabels[i-1]+' 완료 후 열립니다';
+    });
+    const back = document.getElementById('reopen-step');
+    back.hidden = step === 0;
+    back.textContent = step ? workflowLabels[step-1]+' 다시 열기' : '';
+    if (activeTab !== 'tab'+step) {
+        switchTab('tab'+step);
         return;
     }
     // 모든 학급 완료 확인
@@ -161,22 +135,7 @@ window.logout = async function() {
 document.addEventListener('DOMContentLoaded', init);
 
 // 도움말 토글
-window.toggleHelp = function(helpId) {
-    const helpDiv = document.getElementById(helpId);
-    const iconDiv = document.getElementById(helpId + '-icon');
-    
-    if (helpDiv && iconDiv) {
-        if (helpDiv.classList.contains('hidden')) {
-            helpDiv.classList.remove('hidden');
-            iconDiv.classList.remove('fa-chevron-down');
-            iconDiv.classList.add('fa-chevron-up');
-        } else {
-            helpDiv.classList.add('hidden');
-            iconDiv.classList.remove('fa-chevron-up');
-            iconDiv.classList.add('fa-chevron-down');
-        }
-    }
-};
+
 
 // Tab 0 완료 토글
 window.toggleTab0Completion = function() {

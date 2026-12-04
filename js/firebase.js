@@ -112,6 +112,9 @@ function saveData(changes, replace = false) {
             await storeTools.runTransaction(scheduleRef.firestore, async tx => {
                 const snap = await tx.get(scheduleRef);
                 const remote = syncTools.unpack(snap.data(), initialSchedule);
+                if (!replace && currentStep(edit.before) !== currentStep(remote)) {
+                    throw Error('공동 작업자가 단계를 변경했습니다. 현재 단계에서 다시 확인해 주세요.');
+                }
                 const layout = data => JSON.stringify([data.bellMode,
                     Array.from({length:6},(_,i)=>data.scheduleGroups[i+1+'학년']),
                     mealGroups.map(group=>bellPeriods.map(period=>data.scheduleTimes[group]?.[period]))]);

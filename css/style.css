@@ -351,3 +351,9 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
 #join-room label{display:block;color:#273e61;font-weight:600;text-align:left}
 #join-room input{margin-top:3px}
 #google-login{background:#f2f6ff;color:#214d9a;border:1px solid #b8caec}
+.demo-open{padding:6px 12px;border:1px solid #b9c9e4;background:white;color:#2454bd;border-radius:4px;font-size:13px;font-weight:600}
+#demo-dialog{width:min(490px,94vw);padding:0;border:1px solid #b9c9df;border-radius:7px;color:#193352}
+#demo-dialog::backdrop{background:#13233e77}#demo-dialog header,#demo-dialog footer{display:flex;align-items:center;gap:9px;padding:12px 16px;background:#f1f5fc}#demo-dialog header strong,#demo-status{margin-right:auto}
+#demo-dialog button,#demo-dialog select,#demo-dialog input:not([type=checkbox]){border:1px solid #afbed1;border-radius:3px;background:white;padding:4px 8px}
+#demo-stage{position:relative;padding:22px;overflow:hidden}#demo-content{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}#demo-content label:not(.demo-check),#demo-content table{grid-column:1/-1}#demo-content table{width:100%;border-collapse:collapse;text-align:center}#demo-content th,#demo-content td{border:1px solid #ccd6e5;height:36px;width:25%}#demo-content th{background:#eff3f9}#demo-content .demo-selected{background:#dce9ff;border-color:#2457d6}#demo-pointer{position:absolute;color:#184dbb;transform:rotate(-115deg);font-size:24px;pointer-events:none;text-shadow:0 0 2px white;transition:top .38s,left .38s}#demo-dialog footer{font-size:13px}
+@media(prefers-reduced-motion:reduce){#demo-pointer{transition:none}}
