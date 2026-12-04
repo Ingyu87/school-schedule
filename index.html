@@ -395,8 +395,9 @@
 
     <dialog id="demo-dialog" aria-labelledby="demo-title">
         <header><strong id="demo-title"></strong><button type="button" onclick="this.closest('dialog').close()">닫기</button></header>
+        <label class="demo-scene-menu">장면 선택 <select id="demo-scenes"></select></label>
         <div id="demo-stage"><div id="demo-content"></div><span id="demo-pointer" aria-hidden="true">➤</span></div>
-        <footer><span id="demo-status" role="status"></span><button id="demo-pause" type="button">일시정지</button><button id="demo-restart" type="button">다시 보기</button></footer>
+        <footer><span id="demo-status" role="status"></span><button id="demo-pause" type="button">일시정지</button><button id="demo-restart" type="button">이 장면 다시 보기</button></footer>
     </dialog>
     <script src="js/demo.js"></script>
     <!-- JavaScript Files -->

@@ -2,61 +2,105 @@ const demoDialog = document.getElementById('demo-dialog');
 const demoContent = document.getElementById('demo-content');
 const demoPointer = document.getElementById('demo-pointer');
 const demoPause = document.getElementById('demo-pause');
-let demoTimer, demoStep, demoIndex, demoPaused, demoActions;
-
+const sceneMenu = document.getElementById('demo-scenes');
+const field = (label,value) => ({type:'field',label,value});
+const pick = (label,options,value) => ({type:'pick',label,options,value});
+const press = (label,result) => ({type:'button',label,result});
+const cell = (label,value) => ({type:'cell',label,value});
+const done = (label,result) => ({type:'check',label,result});
+const demoScenes = [
+    [
+        ['학급 수와 요일별 시수',field('3학년 학급 수','4'),field('3학년 월요일 시수','5')],
+        ['급식 차례와 시정표',pick('급식 운영',['전교 동일','2부제','3부제'],'3부제'),pick('3학년 급식 차례',['1부','2부','3부'],'2부'),field('2부 점심','12:10 ~ 13:00'),press('시정표 적용','시정표 적용됨')],
+        ['시설과 연결 과목',press('시설 추가','새 시설'),field('시설 이름','음악실'),field('연결 과목','음악')],
+        ['교육과정과 전담 목표 시수',field('3학년 영어 · 주당 시수','2'),field('3학년 전담 목표 시수','2')],
+        ['학년별 공통 전담 과목',pick('3학년 과목',['체육','영어'],'영어'),field('시수','2'),press('추가','영어 · 주 2시간')],
+        ['전담교사 설정과 기초 설정 완료',field('전담교사 인원','2'),field('교사 이름','영어 전담'),field('목표 시수','18'),done('기초 설정 완료','시설 시간표 열림')]
+    ],[
+        ['시설 칸에 학급 배정',cell('체육관 · 월요일 1교시','3-1')],
+        ['같은 시간의 중복 배정 수정',cell('도서관 · 월요일 1교시','3-1'),press('확인','3-1은 이 시간에 체육관 사용'),cell('도서관 · 화요일 1교시','3-1')],
+        ['시설별 완료',done('체육관 완료','1 / 2 완료'),done('도서관 완료','교과전담 시간표 열림')]
+    ],[
+        ['추가 지원 수업 등록 · 해당 시',field('학년·반','3학년 1반'),field('과목','음악'),field('시수','1'),press('추가','3-1 음악 · 1시간')],
+        ['교사에게 학급·과목 배정',press('영어 전담','배정할 학급 선택'),press('3-1 영어','3-1 영어 · 주 2시간')],
+        ['교사 시간표에 수업 배치',press('시간표','영어 전담 시간표'),press('3-1 영어','배치할 수업 선택됨'),cell('영어 전담 · 화요일 2교시','3-1(영어)')],
+        ['교사별 확인과 완료',done('영어 전담 완료','1 / 2 완료'),done('체육 전담 완료','담임 학급 시간표 열림')]
+    ],[
+        ['학급 선택과 고정 수업 확인',pick('학년',['1학년','2학년','3학년'],'3학년'),pick('반',['2반','1반'],'1반'),press('시설·전담 배정 확인','월 1교시 체육 · 화 2교시 영어')],
+        ['남은 시수를 보고 과목 배치',press('국어 · 남은 시수 2','국어 선택됨'),cell('3학년 1반 · 수요일 1교시','국어')],
+        ['자동채우기와 결과 확인',press('자동채우기','남은 과목 배치'),cell('3학년 1반 · 목요일 2교시','수학')],
+        ['학급 완료와 엑셀 다운로드',done('현재 학급 완료','3학년 1반 완료'),press('엑셀 다운로드','3학년 1반 시간표.xlsx'),press('전교 기준 시간표 생성','전교 기준 시간표.xlsx')]
+    ]
+];
+let demoTimer, demoIndex, sceneIndex, actionIndex, paused, actions;
 function openDemo(index) {
-    clearTimeout(demoTimer);
-    demoIndex = index;
-    demoStep = 0;
-    demoPaused = false;
-    const title = workflowLabels[index];
-    document.getElementById('demo-title').textContent = title+' · 도움말';
-    document.getElementById('demo-status').textContent = '작성 시범';
-    const check = '<label class="demo-check"><input type="checkbox" data-complete> 완료</label>';
-    const table = '<table><thead><tr><th>교시</th><th>월</th><th>화</th><th>수</th></tr></thead><tbody><tr><th>1교시</th><td data-cell></td><td></td><td></td></tr><tr><th>2교시</th><td></td><td></td><td></td></tr></tbody></table>';
-    if (index === 0) {
-        demoContent.innerHTML = '<label>급식 운영 <select data-mode><option>전교 동일</option><option>2부제</option><option>3부제</option></select></label><label>1부 점심 <input data-time readonly></label><button data-apply>시정표 적용</button> '+check;
-        demoActions = [['[data-mode]', el=>el.selectedIndex=1], ['[data-time]',el=>el.value='11:20 ~ 12:10'], ['[data-apply]',el=>el.textContent='적용됨'], ['[data-complete]',el=>el.checked=true]];
-    } else {
-        const choice = index === 2 ? '3-1 영어' : '국어';
-        demoContent.innerHTML = '<b>'+['','체육관','전담교사 시간표','1학년 1반'][index]+'</b>'+(index===1?'':'<button data-choice>'+choice+'</button>')+table+check;
-        if (index === 1) {
-            demoActions = [['[data-cell]',el=>el.textContent='1'],['[data-cell]',el=>el.textContent='1-'],['[data-cell]',el=>el.textContent='1-1']];
-        } else {
-            demoActions = [['[data-choice]',el=>el.classList.add('demo-selected')], ['[data-cell]',el=>el.textContent=index===2?'3-1(영어)':'국어']];
-        }
-        demoActions.push(['[data-complete]',el=>el.checked=true]);
-    }
-    demoContent.inert = true;
-    demoPointer.style.left='12px'; demoPointer.style.top='12px';
-    if (!demoDialog.open) demoDialog.showModal();
-    demoPause.disabled=false; demoPause.textContent='일시정지';
-    demoTimer=setTimeout(playDemoStep,350);
+    demoIndex=index;
+    document.getElementById('demo-title').textContent=workflowLabels[index]+' · 도움말';
+    sceneMenu.replaceChildren(...demoScenes[index].map(([name],i)=>new Option((i+1)+'. '+name,i)));
+    if(!demoDialog.open) demoDialog.showModal();
+    startScene(0);
 }
-
-function playDemoStep() {
-    if (!demoDialog.open || demoPaused) return;
-    const [selector,act]=demoActions[demoStep];
-    const el=demoContent.querySelector(selector);
-    const rect=el.getBoundingClientRect(), stage=document.getElementById('demo-stage').getBoundingClientRect();
-    demoPointer.style.left=(rect.left-stage.left+rect.width/2)+'px';
-    demoPointer.style.top=(rect.top-stage.top+rect.height/2)+'px';
-    demoTimer=setTimeout(()=>{
-        act(el);
-        el.animate([{outline:'3px solid #1d56d3'},{outline:'0 solid transparent'}],{duration:500});
-        demoStep++;
-        if(demoStep < demoActions.length) demoTimer=setTimeout(playDemoStep,750);
-        else {
-            document.getElementById('demo-status').textContent='시범 완료';
-            demoPause.disabled=true;
+function startScene(index) {
+    clearTimeout(demoTimer);
+    sceneIndex=index;actionIndex=0;paused=false;actions=[];
+    sceneMenu.value=String(index);
+    demoPause.disabled=false;demoPause.textContent='일시정지';
+    demoContent.replaceChildren();
+    const [, ...steps]=demoScenes[demoIndex][index];
+    const result=document.createElement('output');
+    for(const step of steps){
+        const label=document.createElement('label');
+        let el;
+        if(step.type==='cell'){
+            const table=document.createElement('table');
+            table.innerHTML='<caption></caption><thead><tr><th>교시</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th></tr></thead><tbody></tbody>';
+            table.caption.textContent=step.label.split(' · ')[0];
+            const day='월화수목금'.indexOf(step.label.split(' · ')[1][0]);
+            const period=Number(step.label.match(/(\d+)교시/)[1]);
+            for(let r=1;r<=2;r++){
+                const tr=table.tBodies[0].insertRow();tr.insertCell().textContent=r+'교시';
+                for(let c=0;c<5;c++){const td=tr.insertCell();if(c===day&&r===period)el=td;}
+            }
+            demoContent.append(table);
+        } else {
+            el=document.createElement(step.type==='button'?'button':step.type==='pick'?'select':'input');
+            if(step.type==='button'){el.textContent=step.label;demoContent.append(el);}
+            else {
+                if(step.type==='pick') step.options.forEach(v=>el.add(new Option(v,v)));
+                if(step.type==='check') el.type='checkbox';
+                label.append(step.label,' ',el);demoContent.append(label);
+            }
         }
+        actions.push({el,step});
+    }
+    demoContent.append(result);demoContent.inert=true;
+    document.getElementById('demo-status').textContent=(index+1)+' / '+demoScenes[demoIndex].length;
+    demoTimer=setTimeout(playAction,300);
+}
+function playAction(){
+    if(!demoDialog.open||paused)return;
+    if(actionIndex===actions.length){
+        if(sceneIndex+1<demoScenes[demoIndex].length)startScene(sceneIndex+1);
+        else {document.getElementById('demo-status').textContent='전체 시범 완료';demoPause.disabled=true;}
+        return;
+    }
+    const {el,step}=actions[actionIndex];
+    const rect=el.getBoundingClientRect(),stage=document.getElementById('demo-stage').getBoundingClientRect();
+    demoPointer.style.left=(rect.left-stage.left+rect.width/2)+'px';demoPointer.style.top=(rect.top-stage.top+rect.height/2)+'px';
+    demoTimer=setTimeout(()=>{
+        if(step.type==='check')el.checked=true;
+        else if(step.type==='field'||step.type==='pick')el.value=step.value;
+        else if(step.type==='cell')el.textContent=step.value;
+        el.classList.add('demo-selected');
+        if(step.result)demoContent.querySelector('output').textContent=step.result;
+        actionIndex++;
+        demoTimer=setTimeout(playAction,actionIndex===actions.length?1400:700);
     },450);
 }
+sceneMenu.onchange=()=>startScene(Number(sceneMenu.value));
 demoPause.onclick=()=>{
-    demoPaused=!demoPaused;
-    clearTimeout(demoTimer);
-    demoPause.textContent=demoPaused?'계속 보기':'일시정지';
-    if(!demoPaused) playDemoStep();
+    paused=!paused;clearTimeout(demoTimer);demoPause.textContent=paused?'계속 보기':'일시정지';
+    if(!paused)playAction();
 };
-document.getElementById('demo-restart').onclick=()=>openDemo(demoIndex);
+document.getElementById('demo-restart').onclick=()=>startScene(sceneIndex);
 demoDialog.addEventListener('close',()=>clearTimeout(demoTimer));
