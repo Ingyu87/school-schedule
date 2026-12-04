@@ -362,3 +362,38 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
 #phase-hint button{color:#194fa8;text-decoration:underline;margin-left:8px}.tab-btn[data-phase=done]:before{content:'✓ ';color:#23735d}
 #mobile-functions{display:none}
 @media(max-width:1050px){#mobile-functions{display:block;padding:6px 0;font-size:13px;color:#224e8d}#mobile-functions button{display:block;text-align:left;padding:5px}}
+#mobile-menu-button,#mobile-subject-label{display:none}
+@media(max-width:760px),(max-height:500px) and (max-width:950px){
+ body:has(#work-nav)>header{position:relative}
+ body:has(#work-nav)>header>div{display:block}
+ body:has(#work-nav)>header>div>div:first-child{padding:3px 8px;gap:6px}
+ body:has(#work-nav)>header h1{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #mobile-menu-button{display:block;flex:none;margin-left:auto;min-height:38px;padding:0 8px}
+ body:has(#work-nav)>header>div>#schedule-actions{display:none;position:absolute;top:40px;right:6px;padding:6px;width:190px;background:white;border:1px solid #bbcbe2;box-shadow:0 6px 18px #19355926;z-index:40}
+ body:has(#work-nav)>header>div>#schedule-actions.mobile-open{display:grid;gap:2px}
+ #schedule-actions button,#schedule-actions a{min-height:40px;text-align:left}
+ body:has(#work-nav)>header>div>div:nth-child(2){display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;overflow:visible}
+ .tab-btn{white-space:normal;line-height:1.2;min-height:42px;padding:3px;font-size:12px;margin:0!important}
+ body:has(#work-nav)>main{padding:6px 7px max(12px,env(safe-area-inset-bottom));min-width:0}
+ body:has(#work-nav) .card{padding:8px;min-width:0}
+ #tab0 .flex,#tab1 .flex,#tab2 .flex,#teacher-timetable-modal .flex{flex-wrap:wrap;row-gap:6px}
+ #class-config-container,.bell-grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #class-config-container input,#bell-form select{width:100%}
+ .base-table td,.base-table th{padding:3px}
+ #tab0 .overflow-x-auto{max-width:100%;overscroll-behavior-x:contain}
+ #tab0 .overflow-x-auto th:first-child,#tab0 .overflow-x-auto td:first-child{position:sticky;left:0;background:#f1f5fb}
+ #tab0 input,#tab0 select,#tab1 input,#tab2 input,#tab2 select,#mobile-subject,#join-room input,#room-dialog input{font-size:16px}
+ #tab0 .edit-input{min-width:32px}
+ #facility-timetables-container table,#teacher-timetable-modal table{width:100%;table-layout:fixed}
+ #teacher-timetable-modal{padding:4px}#teacher-timetable-modal>div{width:100%;max-height:96dvh}
+ .editor-layout>div:nth-child(2){display:none}
+ #tab3 .editor-layout{grid-template-columns:1fr}
+ #mobile-subject-label{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;font-weight:600}
+ #mobile-subject{flex:1;min-width:0;border:1px solid #9db4ce;border-radius:4px;height:40px;padding:3px 8px;background:white}
+ #editor-grid-body td,#editor-grid-body tr{height:clamp(34px,6.2dvh,48px)!important;min-height:0!important}
+ #tab3 .editor-layout .card>div:first-child{margin-bottom:5px;gap:4px}
+ #editor-grade-select,#editor-class-select,#class-completion-checkbox{margin:0;min-height:36px;font-size:15px;padding:3px 5px}
+ #join-room input,#join-room button,#google-login,#demo-dialog button,#room-settings button{min-height:42px}
+ #demo-dialog,#room-dialog{max-height:94dvh;max-width:96vw;overflow:auto}
+ #remote-note{bottom:max(6px,env(safe-area-inset-bottom));max-width:94vw;pointer-events:none}
+}

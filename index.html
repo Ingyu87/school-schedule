@@ -28,6 +28,7 @@
                 <span role="status" id="sync-indicator" class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-500 ml-2 cursor-help" title="저장 상태">
                     <i class="fa-solid fa-cloud"></i> 대기중
                 </span>
+                <button type="button" id="mobile-menu-button" aria-expanded="false" aria-controls="schedule-actions">메뉴</button>
             </div>
             <div class="flex space-x-1 overflow-x-auto scrollbar-hide">
                 <button onclick="switchTab('tab0')" id="btn-tab0" class="tab-btn active">기초 설정</button>
@@ -35,18 +36,11 @@
                 <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn">교과전담 시간표</button>
                 <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">담임 학급 시간표</button>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 schedule-actions" id="schedule-actions">
                 <button onclick="openDemo(4)" class="text-xs">앱 전체 도움말</button>
                 <button onclick="resetSchoolSchedule()" class="text-xs text-red-700">우리 학교 시간표 초기화</button>
                 <button hidden id="share-room" onclick="configureRoom()" class="text-xs">공동 접속 설정</button>
-                <dialog id="room-dialog" class="rounded p-5">
-                    <form id="room-settings" class="space-y-3">
-                        <label>공동 접속 학교명<input name="school" maxlength="80" required class="block border p-2"></label>
-                        <label>공동 비밀번호 (4자 이상)<input name="password" type="password" minlength="4" maxlength="128" required autocomplete="new-password" class="block border p-2"></label>
-                        <p class="text-sm">다시 설정하면 참여자는 새 비밀번호로 접속해야 합니다.</p>
-                        <button type="button" onclick="this.closest('dialog').close()">취소</button> <button>저장</button>
-                    </form>
-                </dialog>
+
                 <a hidden id="alternate-schedule" class="text-xs text-blue-700"></a>
                 <button onclick="logout()" class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded border border-gray-200 hover:bg-gray-200 transition">
                     <i class="fa-solid fa-sign-out-alt mr-1"></i>로그아웃
@@ -55,6 +49,14 @@
         </div>
     </header>
 
+                <dialog id="room-dialog" class="rounded p-5">
+                    <form id="room-settings" class="space-y-3">
+                        <label>공동 접속 학교명<input name="school" maxlength="80" required class="block border p-2"></label>
+                        <label>공동 비밀번호 (4자 이상)<input name="password" type="password" minlength="4" maxlength="128" required autocomplete="new-password" class="block border p-2"></label>
+                        <p class="text-sm">다시 설정하면 참여자는 새 비밀번호로 접속해야 합니다.</p>
+                        <button type="button" onclick="this.closest('dialog').close()">취소</button> <button>저장</button>
+                    </form>
+                </dialog>
     <aside id="work-nav"><strong>시간표 작성</strong><nav aria-label="현재 단계 바로가기"></nav></aside>
     <div id="remote-note" role="status" hidden></div>
     <!-- Main Content -->
@@ -337,6 +339,7 @@
                                     <button id="class-save-btn" onclick="downloadExcel()" disabled class="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-bold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed"><i class="fa-solid fa-file-excel mr-1"></i>엑셀 다운로드</button>
                                 </div>
                             </div>
+                            <label id="mobile-subject-label">배치할 과목 <select id="mobile-subject"></select></label>
                             <div class="flex-1 border rounded-lg overflow-hidden">
                                 <table class="base-table w-full" style="table-layout: fixed;">
                                     <thead>

@@ -96,3 +96,45 @@ function guardStageInput(event){
 }
 for(const type of ['pointerdown','click','keydown','beforeinput','change','paste','cut','drop','submit'])
     document.addEventListener(type,guardStageInput,true);
+const menuButton = document.getElementById('mobile-menu-button');
+const scheduleActions = document.getElementById('schedule-actions');
+function setMobileMenu(open) {
+    menuButton.setAttribute('aria-expanded',String(open));
+    scheduleActions.classList.toggle('mobile-open',open);
+}
+menuButton.onclick = () => setMobileMenu(menuButton.getAttribute('aria-expanded') !== 'true');
+document.addEventListener('click', event => {
+    if (!menuButton.contains(event.target)) setMobileMenu(false);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+        setMobileMenu(false);
+        menuButton.focus();
+    }
+});
+
+const mobileSubject = document.getElementById('mobile-subject');
+function syncMobileSubjects() {
+    const options = [new Option('과목 선택','')];
+    for (const [id,label] of [['palette-jeondam','전담'],['palette-damim','담임']]) {
+        const group = document.createElement('optgroup');
+        group.label = label+' 과목';
+        for (const item of document.getElementById(id).querySelectorAll('.palette-item')) {
+            const name = item.firstElementChild.textContent;
+            group.append(new Option(name+'  '+item.lastElementChild.textContent,name));
+        }
+        if (group.children.length) options.push(group);
+    }
+    mobileSubject.replaceChildren(...options);
+    mobileSubject.value = editorState.selectedSubj || '';
+    mobileSubject.disabled = isCurrentClassCompleted();
+}
+mobileSubject.onchange = () => {
+    const subject = mobileSubject.value || editorState.selectedSubj;
+    if (subject) selSubj(subject);
+    syncMobileSubjects();
+};
+const paletteObserver = new MutationObserver(syncMobileSubjects);
+for (const id of ['palette-jeondam','palette-damim']) {
+    paletteObserver.observe(document.getElementById(id),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+}
