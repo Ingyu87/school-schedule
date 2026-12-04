@@ -401,3 +401,27 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
 #demo-dialog footer{justify-content:flex-end}#demo-dialog #demo-next{background:#2454bd;color:white}
 #demo-dialog button:disabled{opacity:.45}
 .help-target{outline:4px solid #075ee3!important;outline-offset:-2px;background-color:#fff0a5!important}
+.tab-short { display:none }
+.setup-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px }
+.setup-heading .demo-open { margin-left:auto }
+#tab0 .edit-input, #bell-form input { font-size:16px }
+#work-nav button { font-size:14px; padding:7px 14px }
+#editor-grid-body td.tt-cell { font-size:16px; line-height:1.25 }
+#editor-grid-body td:first-child, #tab3 thead th { font-size:14px }
+#editor-grid-body td:first-child span { font-size:12px; color:#53647a }
+#teacher-setup-list button, .teacher-reset summary { font-size:14px; min-height:32px }
+.teacher-reset { position:relative }
+.teacher-reset summary { cursor:pointer; padding:5px 8px }
+.teacher-reset[open] > div { position:absolute; right:0; z-index:5; min-width:140px; display:grid; gap:4px; padding:6px; background:white; border:1px solid #bdc9da; border-radius:4px }
+@media(min-width:761px) {
+ body:has(#work-nav)>main { padding:10px 12px }
+ body:has(#work-nav) .card { padding:10px }
+ #tab0 > .grid { gap:14px }
+ #tab1 .grid-input { font-size:17px; font-weight:600 }
+}
+@media(max-width:760px), (max-height:500px) and (max-width:950px) {
+ .tab-full { display:none }
+ .tab-short { display:inline }
+ .tab-btn { font-size:14px }
+ #teacher-setup-list button,.teacher-reset summary { min-height:38px }
+}

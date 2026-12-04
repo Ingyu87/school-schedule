@@ -217,25 +217,27 @@ function renderTeacherSetup() {
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="text-sm font-bold px-2 py-1 rounded ${statusClass}">${totalHours}/${targetHours}시간</span>
-                        <button onclick="downloadTeacherExcel(${idx})" ${t.completed ? '' : 'disabled'} class="bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed" title="시간표 저장 (완료 후 활성화)">
-                            <i class="fa-solid fa-file-excel mr-1"></i>저장
+                        <button data-preview onclick="toggleTeacherTimetable(${idx})" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">
+                            <i class="fa-solid fa-calendar mr-1"></i>시간표 열기
                         </button>
                         <label class="flex items-center cursor-pointer bg-green-50 border border-green-300 px-3 py-1 rounded text-sm hover:bg-green-100">
                             <input type="checkbox" ${completedCheck} id="teacher-complete-${idx}" onchange="toggleTeacherCompletion(${idx})" class="mr-2">
                             <span class="text-green-700 font-bold">완료</span>
                         </label>
+                        <button onclick="downloadTeacherExcel(${idx})" ${t.completed ? '' : 'disabled'} class="bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed" title="시간표 저장 (완료 후 활성화)">
+                            <i class="fa-solid fa-file-excel mr-1"></i>저장
+                        </button>
+                        <details class="teacher-reset"><summary>초기화</summary><div>
                         <button onclick="resetTeacherAssignments(${idx})" ${btnDisabled} class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs hover:bg-gray-200 ${btnClass}" title="배정 초기화">
-                            <i class="fa-solid fa-rotate-left"></i>
+                            <i class="fa-solid fa-rotate-left"></i> 배정 초기화
                         </button>
                         <button onclick="resetTeacherSchedule(${idx})" ${btnDisabled} class="bg-orange-50 text-orange-600 px-2 py-1 rounded text-xs hover:bg-orange-100 ${btnClass}" title="시간표 초기화">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <i class="fa-solid fa-clock-rotate-left"></i> 시간표 초기화
                         </button>
                         <button onclick="resetTeacherAll(${idx})" ${btnDisabled} class="bg-red-50 text-red-600 px-2 py-1 rounded text-xs hover:bg-red-100 ${btnClass}" title="교사 전체 초기화">
-                            <i class="fa-solid fa-eraser"></i>
+                            <i class="fa-solid fa-eraser"></i> 교사 전체 초기화
                         </button>
-                        <button data-preview onclick="toggleTeacherTimetable(${idx})" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">
-                            <i class="fa-solid fa-calendar mr-1"></i>시간표
-                        </button>
+                        </div></details>
                         <button onclick="removeTeacher(${idx})" ${btnDisabled} class="text-gray-400 hover:text-red-500 ${btnClass}"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>

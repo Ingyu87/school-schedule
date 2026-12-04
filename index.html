@@ -32,9 +32,9 @@
             </div>
             <div class="flex space-x-1 overflow-x-auto scrollbar-hide">
                 <button onclick="switchTab('tab0')" id="btn-tab0" class="tab-btn active">기초 설정</button>
-                <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn">시설 시간표</button>
-                <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn">교과전담 시간표</button>
-                <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">담임 학급 시간표</button>
+                <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn"><span class="tab-full">시설 시간표</span><span class="tab-short">시설</span></button>
+                <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn"><span class="tab-full">교과전담 시간표</span><span class="tab-short">교과전담</span></button>
+                <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn"><span class="tab-full">담임 학급 시간표</span><span class="tab-short">담임</span></button>
             </div>
             <div class="flex items-center gap-2 schedule-actions" id="schedule-actions">
                 <button onclick="openDemo(4)" class="text-xs">앱 전체 도움말</button>
@@ -65,15 +65,15 @@
         <div class="max-w-[1800px] mx-auto space-y-6">
             <!-- TAB 0: 기초 설정 -->
             <div id="tab0" class="space-y-6">
-                <!-- 사용 안내 -->
-                <button type="button" class="demo-open" onclick="openDemo(0)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- 1. 학급 수 설정 -->
                     <div class="card">
-                        <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                        <div class="setup-heading"><h2 class="text-lg font-bold text-gray-800 flex items-center">
                             <i class="fa-solid fa-users-rectangle text-indigo-500 mr-2"></i>1. 학년별 학급 수 및 요일별 시수
                         </h2>
+                            <button type="button" class="demo-open" onclick="openDemo(0)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
+                        </div>
                         <table class="base-table mb-4">
                             <thead><tr><th>학년</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>계</th></tr></thead>
                             <tbody id="daily-counts-body"></tbody>
