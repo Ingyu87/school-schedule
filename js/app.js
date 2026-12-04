@@ -129,7 +129,14 @@ window.logout = async function() {
     location.replace('login.html');
 };
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+    if (location.hash === '#help-preview' && window.parent !== window) {
+        saveData = async () => {};
+        document.body.style.visibility = 'visible';
+        return;
+    }
+    init();
+});
 
 // 도움말 토글
 

@@ -397,3 +397,9 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
  #demo-dialog,#room-dialog{max-height:94dvh;max-width:96vw;overflow:auto}
  #remote-note{bottom:max(6px,env(safe-area-inset-bottom));max-width:94vw;pointer-events:none}
 }
+#demo-dialog{width:min(1100px,96vw);max-height:96dvh}
+#demo-frame{display:block;width:100%;height:min(64dvh,630px);border:0;border-block:1px solid #cad5e5}
+#demo-hint{padding:10px 16px;font-weight:650;line-height:1.5;color:#162f55}
+#demo-dialog footer{justify-content:flex-end}#demo-dialog #demo-next{background:#2454bd;color:white}
+#demo-dialog button:disabled{opacity:.45}
+.help-target{outline:4px solid #075ee3!important;outline-offset:-2px;background-color:#fff0a5!important}
