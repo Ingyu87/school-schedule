@@ -36,7 +36,7 @@
                 <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn">담임 학급 시간표</button>
             </div>
             <div class="flex items-center gap-2">
-                <button hidden id="reopen-step" onclick="reopenStep()" class="text-xs"></button>
+                <button onclick="openDemo(4)" class="text-xs">앱 전체 도움말</button>
                 <button onclick="resetSchoolSchedule()" class="text-xs text-red-700">우리 학교 시간표 초기화</button>
                 <button hidden id="share-room" onclick="configureRoom()" class="text-xs">공동 접속 설정</button>
                 <dialog id="room-dialog" class="rounded p-5">
@@ -59,11 +59,13 @@
     <div id="remote-note" role="status" hidden></div>
     <!-- Main Content -->
     <main class="flex-1 overflow-y-auto p-4">
+        <div id="phase-hint" role="status" hidden><span></span> <button type="button" onclick="goToIncomplete()">미완료 항목으로 이동</button></div>
+        <details id="mobile-functions"><summary>기능별 도움말</summary><nav></nav></details>
         <div class="max-w-[1800px] mx-auto space-y-6">
             <!-- TAB 0: 기초 설정 -->
             <div id="tab0" class="space-y-6">
                 <!-- 사용 안내 -->
-                <button type="button" class="demo-open" onclick="openDemo(0)" aria-haspopup="dialog">▶ 도움말</button>
+                <button type="button" class="demo-open" onclick="openDemo(0)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- 1. 학급 수 설정 -->
@@ -210,7 +212,7 @@
             <!-- TAB 1: 시설 시간표 -->
             <div id="tab1" class="hidden space-y-4">
                 <!-- 사용 안내 -->
-                <button type="button" class="demo-open" onclick="openDemo(1)" aria-haspopup="dialog">▶ 도움말</button>
+                <button type="button" class="demo-open" onclick="openDemo(1)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="facility-timetables-container">
                     <!-- 동적으로 생성됨 -->
@@ -239,7 +241,7 @@
             <!-- TAB 2: 교과전담 교사 시간표 -->
             <div id="tab2" class="hidden space-y-6">
                 <!-- 사용 안내 -->
-                <button type="button" class="demo-open" onclick="openDemo(2)" aria-haspopup="dialog">▶ 도움말</button>
+                <button type="button" class="demo-open" onclick="openDemo(2)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
 
                 <!-- 전담 교사 완료 현황판 -->
                 <div class="card bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
@@ -307,7 +309,7 @@
             <!-- TAB 3: 학급 시간표 -->
             <div id="tab3" class="hidden space-y-6">
                 <!-- 사용 안내 -->
-                <button type="button" class="demo-open" onclick="openDemo(3)" aria-haspopup="dialog">▶ 도움말</button>
+                <button type="button" class="demo-open" onclick="openDemo(3)" aria-haspopup="dialog">▶ 이 탭 도움말</button>
 
                 <div class="editor-layout grid grid-cols-1 lg:grid-cols-4 gap-6">
                     <div class="lg:col-span-3 flex flex-col gap-4">

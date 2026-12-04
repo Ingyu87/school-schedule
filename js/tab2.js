@@ -221,7 +221,7 @@ function renderTeacherSetup() {
                             <i class="fa-solid fa-file-excel mr-1"></i>저장
                         </button>
                         <label class="flex items-center cursor-pointer bg-green-50 border border-green-300 px-3 py-1 rounded text-sm hover:bg-green-100">
-                            <input type="checkbox" ${completedCheck} onchange="toggleTeacherCompletion(${idx})" class="mr-2">
+                            <input type="checkbox" ${completedCheck} id="teacher-complete-${idx}" onchange="toggleTeacherCompletion(${idx})" class="mr-2">
                             <span class="text-green-700 font-bold">완료</span>
                         </label>
                         <button onclick="resetTeacherAssignments(${idx})" ${btnDisabled} class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs hover:bg-gray-200 ${btnClass}" title="배정 초기화">
@@ -233,7 +233,7 @@ function renderTeacherSetup() {
                         <button onclick="resetTeacherAll(${idx})" ${btnDisabled} class="bg-red-50 text-red-600 px-2 py-1 rounded text-xs hover:bg-red-100 ${btnClass}" title="교사 전체 초기화">
                             <i class="fa-solid fa-eraser"></i>
                         </button>
-                        <button onclick="toggleTeacherTimetable(${idx})" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">
+                        <button data-preview onclick="toggleTeacherTimetable(${idx})" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">
                             <i class="fa-solid fa-calendar mr-1"></i>시간표
                         </button>
                         <button onclick="removeTeacher(${idx})" ${btnDisabled} class="text-gray-400 hover:text-red-500 ${btnClass}"><i class="fa-solid fa-trash"></i></button>
@@ -1194,7 +1194,7 @@ window.toggleTeacherTimetable = function(idx) {
                     <h3 class="text-xl font-bold">${t.name} 시간표</h3>
                     <span class="text-sm ${scheduleHrs>=targetHrs && targetHrs > 0 ?'text-green-600':'text-orange-600'}">${scheduleHrs}/${targetHrs}시간</span>
                 </div>
-                <button onclick="document.getElementById('teacher-timetable-modal').remove()" class="text-gray-400 hover:text-gray-600">
+                <button data-preview onclick="document.getElementById('teacher-timetable-modal').remove()" class="text-gray-400 hover:text-gray-600">
                     <i class="fa-solid fa-times text-2xl"></i>
                 </button>
             </div>

@@ -18,7 +18,7 @@ function setTab0InputsDisabled(disabled) {
     if (!tab0) return;
     const controls = tab0.querySelectorAll('input, select, textarea, button');
     controls.forEach(el => {
-        if (el.id === 'tab0-completed-checkbox') {
+        if (el.id === 'tab0-completed-checkbox' || el.classList.contains('demo-open')) {
             el.disabled = false;
             return;
         }

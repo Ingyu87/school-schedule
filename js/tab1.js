@@ -190,16 +190,6 @@ function updateTab1CompletionUI() {
     // 모든 시설 완료 여부 확인
     const allFacilitiesCompleted = checkAllFacilitiesCompleted();
     
-    // Tab 1 완료 상태 자동 업데이트
-    if (allFacilitiesCompleted && !state.tabCompletion?.tab1) {
-        state.tabCompletion = state.tabCompletion || {};
-        state.tabCompletion.tab1 = true;
-        saveData({ tabCompletion: state.tabCompletion });
-    } else if (!allFacilitiesCompleted && state.tabCompletion?.tab1) {
-        state.tabCompletion.tab1 = false;
-        saveData({ tabCompletion: state.tabCompletion });
-    }
-    
     const checkbox = document.getElementById('tab1-completed-checkbox');
     const label = document.getElementById('tab1-completion-label');
     if (checkbox && label) {
@@ -239,6 +229,7 @@ window.toggleFacilityCompletion = function(facId) {
     
     state.facilityCompletion = state.facilityCompletion || {};
     state.facilityCompletion[facId] = checkbox.checked;
+    state.tabCompletion.tab1 = checkAllFacilitiesCompleted();
     
     // 저장
     saveData({ facilityCompletion: state.facilityCompletion });

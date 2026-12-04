@@ -32,11 +32,19 @@ const demoScenes = [
         ['학급 완료와 엑셀 다운로드',done('현재 학급 완료','3학년 1반 완료'),press('엑셀 다운로드','3학년 1반 시간표.xlsx'),press('전교 기준 시간표 생성','전교 기준 시간표.xlsx')]
     ]
 ];
+const overviewScenes = [
+    ['접속과 공동 작업',press('담당자 Google 로그인','학교 시간표 열기'),press('공동 접속 설정','학교명과 공동 비밀번호 설정'),press('공동 시간표 열기','동료가 같은 시간표에 참여')],
+    ...demoScenes.map((scenes,i)=>[workflowLabelsForHelp()[i],...scenes.at(-1).slice(1)]),
+    ['탭 열람과 미완료 항목 찾기',press('다음 단계 탭','보기 전용'),press('미완료 항목으로 이동','현재 작성 단계의 완료 항목으로 이동')]
+];
+function workflowLabelsForHelp(){return ['기초 설정','시설 시간표','교과전담 시간표','담임 학급 시간표'];}
+let playlist;
 let demoTimer, demoIndex, sceneIndex, actionIndex, paused, actions;
-function openDemo(index) {
+function openDemo(index, feature) {
     demoIndex=index;
-    document.getElementById('demo-title').textContent=workflowLabels[index]+' · 도움말';
-    sceneMenu.replaceChildren(...demoScenes[index].map(([name],i)=>new Option((i+1)+'. '+name,i)));
+    playlist=index===4 ? overviewScenes : feature===undefined ? demoScenes[index] : [demoScenes[index][feature]];
+    document.getElementById('demo-title').textContent=index===4?'앱 전체 도움말':feature===undefined?workflowLabels[index]+' · 탭 도움말':playlist[0][0]+' · 기능별 도움말';
+    sceneMenu.replaceChildren(...playlist.map(([name],i)=>new Option((i+1)+'. '+name,i)));
     if(!demoDialog.open) demoDialog.showModal();
     startScene(0);
 }
@@ -46,7 +54,7 @@ function startScene(index) {
     sceneMenu.value=String(index);
     demoPause.disabled=false;demoPause.textContent='일시정지';
     demoContent.replaceChildren();
-    const [, ...steps]=demoScenes[demoIndex][index];
+    const [, ...steps]=playlist[index];
     const result=document.createElement('output');
     for(const step of steps){
         const label=document.createElement('label');
@@ -74,13 +82,13 @@ function startScene(index) {
         actions.push({el,step});
     }
     demoContent.append(result);demoContent.inert=true;
-    document.getElementById('demo-status').textContent=(index+1)+' / '+demoScenes[demoIndex].length;
+    document.getElementById('demo-status').textContent=(index+1)+' / '+playlist.length;
     demoTimer=setTimeout(playAction,300);
 }
 function playAction(){
     if(!demoDialog.open||paused)return;
     if(actionIndex===actions.length){
-        if(sceneIndex+1<demoScenes[demoIndex].length)startScene(sceneIndex+1);
+        if(sceneIndex+1<playlist.length)startScene(sceneIndex+1);
         else {document.getElementById('demo-status').textContent='전체 시범 완료';demoPause.disabled=true;}
         return;
     }

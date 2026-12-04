@@ -6,22 +6,10 @@ function currentStep(data = state) {
     if (!data.facilityList?.length || !data.facilityList.every(id => data.facilityCompletion?.[id])) return 1;
     return data.teachers.every(t => t.completed) ? 3 : 2;
 }
-window.reopenStep = function() {
-    const step = currentStep();
-    if (!step) return;
-    if (!confirm(workflowLabels[step-1]+' 단계로 돌아갈까요? 시간표 내용은 보존하고, 이 단계부터 완료 여부를 다시 확인합니다. 공동 작업자에게도 적용됩니다.')) return;
-    if (step === 1) state.tabCompletion.tab0 = false;
-    if (step <= 2) {
-        state.facilityCompletion = {};
-        state.tabCompletion.tab1 = false;
-    }
-    state.teachers.forEach(t => { t.completed = false; });
-    state.timetableCompletion = {};
-    saveData();
-    updateTabAccessibility();
-};
+let lastWorkflowStep;
 window.switchTab = function(id) {
-    if (id !== 'tab'+currentStep()) return;
+    if (!/^tab[0-3]$/.test(id)) return;
+    document.getElementById('teacher-timetable-modal')?.remove();
     activeTab = id;
     ['tab0','tab1','tab2','tab3'].forEach(t => {
         const el = document.getElementById(t);
@@ -36,7 +24,6 @@ window.switchTab = function(id) {
 };
 
 function renderCurrentTab() {
-    if (activeTab !== 'tab'+currentStep()) { updateTabAccessibility(); return; }
     if(activeTab === 'tab0') renderTab0();
     if(activeTab === 'tab1') renderTab1();
     if(activeTab === 'tab2') renderTab2();
@@ -52,16 +39,22 @@ function updateTabAccessibility() {
     const allTeachersCompleted = step === 3;
     workflowLabels.forEach((label,i) => {
         const button = document.getElementById('btn-tab'+i);
-        button.disabled = i !== step;
-        button.title = i === step ? '현재 작성 단계' : i < step ? '완료된 단계' : workflowLabels[i-1]+' 완료 후 열립니다';
+        button.disabled = false;
+        button.dataset.phase = i === step ? 'current' : i < step ? 'done' : 'future';
+        button.title = i === step ? '작성 가능' : '보기 전용';
+        button.setAttribute('aria-current', activeTab === 'tab'+i ? 'page' : 'false');
     });
-    const back = document.getElementById('reopen-step');
-    back.hidden = step === 0;
-    back.textContent = step ? workflowLabels[step-1]+' 다시 열기' : '';
-    if (activeTab !== 'tab'+step) {
+    const previous = lastWorkflowStep;
+    lastWorkflowStep = step;
+    if ((previous === undefined && activeTab === 'tab0' || previous !== step && activeTab === 'tab'+previous) && activeTab !== 'tab'+step) {
         switchTab('tab'+step);
         return;
     }
+    const viewed = Number(activeTab.slice(-1));
+    const hint = document.getElementById('phase-hint');
+    hint.hidden = viewed === step;
+    hint.querySelector('span').textContent = viewed < step ? '완료된 단계입니다. 내용을 확인할 수 있습니다.' : '보기 전용 · '+workflowLabels[step]+' 단계를 먼저 완료해 주세요.';
+    hint.querySelector('button').hidden = viewed < step;
     // 모든 학급 완료 확인
     const allClassKeys = [];
     Object.keys(state.config).forEach(gr => {
