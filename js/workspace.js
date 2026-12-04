@@ -37,7 +37,7 @@ function updateWorkNav() {
     const headings=document.getElementById(activeTab).querySelectorAll('.card h2, .editor-layout h3, #facility-timetables-container h3');
     for(const heading of headings){
         const btn=document.createElement('button');
-        btn.textContent=heading.textContent.trim().replace(/^[\d.\s\p{Extended_Pictographic}]+/u,'');
+        btn.textContent=heading.textContent.trim().replace(/^[\s\p{Extended_Pictographic}\uFE0F]*(?:\d+(?:-\d+)*\.\s*)?/u,'');
         btn.onclick=()=>heading.scrollIntoView({block:'start'});
         nav.append(btn);
     }
