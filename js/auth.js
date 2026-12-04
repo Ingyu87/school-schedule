@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import { getFirestore, doc, getDocFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -18,6 +18,11 @@ export const db = getFirestore(app);
 export { signOut, onAuthStateChanged };
 
 export async function assignedSchool(user) {
+    if (user?.isAnonymous) {
+        const session = (await getDocFromServer(doc(db, 'roomSessions', user.uid))).data();
+        if (!session || session.expires.toMillis() <= Date.now()) return null;
+        return { name: session.name, ref: doc(db, session.target, 'data', 'schedule'), guest: true };
+    }
     if (!user?.emailVerified) return null;
     const token = await user.getIdTokenResult();
     if (token.signInProvider !== 'google.com') return null;
@@ -44,7 +49,7 @@ if (loginButton) {
             provider.setCustomParameters({ prompt: 'select_account' });
             const { user } = await signInWithPopup(auth, provider);
             if (await assignedSchool(user)) {
-                location.replace('index.html');
+                location.replace('index.html' + location.search);
                 return;
             }
             document.getElementById('new-workspace').hidden = false;
@@ -74,4 +79,25 @@ document.getElementById('new-workspace')?.addEventListener('submit', async event
     } catch {
         document.getElementById('login-status').textContent = '새 시간표를 만들지 못했습니다. 다시 시도해 주세요.';
     }
+});
+
+export async function roomAction(action, data) {
+    const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js');
+    return httpsCallable(getFunctions(app, 'asia-northeast3'), action)(data);
+}
+document.getElementById('join-room')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+        if (auth.currentUser && !auth.currentUser.isAnonymous) await signOut(auth);
+        await signInAnonymously(auth);
+        await roomAction('joinSchoolRoom', { name: form.elements.school.value, password: form.elements.password.value });
+        form.reset();
+        location.replace('index.html');
+    } catch (error) {
+        document.getElementById('login-status').textContent = error.code === 'functions/resource-exhausted'
+            ? '시도 횟수를 초과했습니다. 10분 뒤 다시 시도해 주세요.' : '접속하지 못했습니다. 학교명과 비밀번호를 확인해 주세요.';
+    } finally { button.disabled = false; }
 });

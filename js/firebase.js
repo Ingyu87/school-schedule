@@ -2,16 +2,24 @@ let scheduleRef;
 let unsubscribeSchedule;
 let scheduleReady = false;
 let pendingSave = Promise.resolve();
-let latestWrite = 0;
+let baseline;
+let latestRemote;
+let revision = -1;
+let edits = [];
+let syncTools;
+let storeTools;
+const initialSchedule = structuredClone(state);
+let currentRoom;
 
 async function initFirebase() {
     const { auth, db, assignedSchool, onAuthStateChanged } = await import('./auth.js');
-    const { onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+    syncTools = await import('./collaboration.mjs');
+    storeTools = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
     await auth.authStateReady();
     const user = auth.currentUser;
     const school = await assignedSchool(user);
     if (!school) {
-        location.replace('login.html');
+        location.replace('login.html' + location.search);
         return;
     }
     onAuthStateChanged(auth, current => {
@@ -19,7 +27,7 @@ async function initFirebase() {
             document.body.hidden = true;
             scheduleReady = false;
             unsubscribeSchedule?.();
-            location.replace('login.html');
+            location.replace('login.html' + location.search);
         }
     });
     document.getElementById('school-name-display').textContent = school.name;
@@ -30,121 +38,103 @@ async function initFirebase() {
         alternate.textContent = school.personalAvailable ? '별도로 만든 시간표' : '연결된 기존 시간표';
         alternate.hidden = false;
     }
+    currentRoom = school;
+    document.getElementById('share-room').hidden = !!school.guest;
     scheduleRef = school.ref;
-    unsubscribeSchedule = onSnapshot(scheduleRef, { includeMetadataChanges: true }, snapshot => {
+    unsubscribeSchedule = storeTools.onSnapshot(scheduleRef, { includeMetadataChanges: true }, snapshot => {
         if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
         const data = snapshot.data();
-        if (data && latestWrite && data._lastSaved === latestWrite && scheduleReady) return;
-        if (data) {
-            if(data.config) state.config = data.config;
-            if(data.dailyCounts) state.dailyCounts = data.dailyCounts;
-            if(data.targetJeondam) state.targetJeondam = data.targetJeondam;
-            if(data.targetBogun) state.targetBogun = data.targetBogun;
-            if(data.facilities) {
-                state.facilities = {};
-                const facList = data.facilityList || state.facilityList || ['gym', 'lib'];
-                facList.forEach(facId => {
-                    if (data.facilities[facId]) {
-                        try {
-                            state.facilities[facId] = typeof data.facilities[facId] === 'string'
-                                ? JSON.parse(data.facilities[facId])
-                                : data.facilities[facId];
-                        } catch(e) {
-                            state.facilities[facId] = grid(7, 5);
-                        }
-                    } else {
-                        state.facilities[facId] = grid(7, 5);
-                    }
-                    // 7행 미만이면 보충
-                    if (state.facilities[facId] && state.facilities[facId].length < 7) {
-                        while (state.facilities[facId].length < 7) {
-                            state.facilities[facId].push(Array(5).fill(''));
-                        }
-                    }
-                });
-            }
-            if(data.allocations) state.allocations = data.allocations;
-            if(data.specialSupport) state.specialSupport = data.specialSupport;
-            if(data.teachers) {
-                state.teachers = data.teachers.map(t => {
-                    const teacher = {
-                        ...t,
-                        assignments: t.assignments || [],
-                        schedule: typeof t.schedule === 'string' ? JSON.parse(t.schedule) : (t.schedule || grid(7,5))
-                    };
-                    migrateTeacherSchedule(teacher);
-                    return teacher;
-                });
-            }
-            if(data.timetables) {
-                state.timetables = {};
-                Object.keys(data.timetables).forEach(k => {
-                    try {
-                        state.timetables[k] = typeof data.timetables[k] === 'string'
-                            ? JSON.parse(data.timetables[k])
-                            : (data.timetables[k] || grid(6,5));
-                    } catch(e) { state.timetables[k] = grid(6,5); }
-                });
-            }
-            if(data.curriculum) state.curriculum = data.curriculum;
-            if(data.teacherConfig) state.teacherConfig = data.teacherConfig;
-            if(data.scheduleTimes) state.scheduleTimes = data.scheduleTimes;
-            if(data.scheduleGroups) state.scheduleGroups = data.scheduleGroups;
-            if(data.facilityNames) state.facilityNames = data.facilityNames;
-            if(data.facilityList) state.facilityList = data.facilityList;
-            if(data.facilitySubject) state.facilitySubject = data.facilitySubject;
-            else if(!state.facilitySubject) state.facilitySubject = { gym: '체육', lib: '국어' };
-            if(data.facilityCompletion) state.facilityCompletion = data.facilityCompletion;
-            if(data.tabCompletion) state.tabCompletion = data.tabCompletion;
-            if(data.timetableCompletion) state.timetableCompletion = data.timetableCompletion;
-        }
-        scheduleReady = true;
-        initTimetables();
-        renderCurrentTab();
-
+        if ((data?._revision || 0) < revision) return;
+        revision = data?._revision || 0;
+        latestRemote = syncTools.unpack(data, initialSchedule);
+        refreshSharedState();
         document.body.style.visibility = '';
     }, () => {
         scheduleReady = false;
         document.body.hidden = true;
         alert('시간표를 열 수 없습니다. 담당자 계정으로 다시 로그인해 주세요.');
-        location.replace('login.html');
+        location.replace('login.html' + location.search);
     });
 }
 
-const initialSchedule = structuredClone(state);
+
+function refreshSharedState() {
+    let next = latestRemote;
+    for (const edit of edits) next = edit.replace ? edit.after : syncTools.mergeEdit(edit.before, edit.after, next);
+    if (scheduleReady && JSON.stringify(next) === JSON.stringify(baseline)) return;
+    const field = document.activeElement;
+    if (scheduleReady && field?.matches('main input:not([type=checkbox]), main textarea') && field.value !== field.defaultValue) {
+        if (!field.dataset.syncOnBlur) {
+            field.dataset.syncOnBlur = '1';
+            field.addEventListener('blur', () => {
+                delete field.dataset.syncOnBlur;
+                setTimeout(refreshSharedState, 0);
+            }, { once: true });
+        }
+        return;
+    }
+    state = structuredClone(next);
+    state.teachers.forEach(migrateTeacherSchedule);
+    initTimetables();
+    baseline = structuredClone(state);
+    scheduleReady = true;
+    renderCurrentTab();
+}
 
 function saveData(changes, replace = false) {
     if (!scheduleReady) return Promise.reject(new Error('시간표를 아직 열지 못했습니다.'));
-    const payload = { ...(replace ? {} : state), ...changes, _lastSaved: Math.max(Date.now(), latestWrite + 1) };
-    latestWrite = payload._lastSaved;
-    if (payload.facilities) {
-        const serializedFacilities = {};
-        Object.keys(payload.facilities).forEach(facId => {
-            serializedFacilities[facId] = JSON.stringify(payload.facilities[facId] || []);
-        });
-        payload.facilities = serializedFacilities;
-    }
-    if (payload.timetables) {
-        const serialized = {};
-        Object.keys(payload.timetables).forEach(k => {
-            serialized[k] = JSON.stringify(payload.timetables[k]);
-        });
-        payload.timetables = serialized;
-    }
-    if (payload.teachers) {
-        payload.teachers = payload.teachers.map(t => ({
-            ...t,
-            schedule: JSON.stringify(t.schedule || grid(7,5))
-        }));
-    }
-
+    const after = structuredClone(replace ? changes : { ...state, ...changes });
+    if (!replace && JSON.stringify(baseline) === JSON.stringify(after)) return pendingSave;
+    const edit = { before: baseline, after, replace };
+    baseline = after;
+    edits.push(edit);
     showSync('saving');
-    const write = async () => {
-        const { setDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
-        await setDoc(scheduleRef, payload, { merge: !replace });
-        if (latestWrite === payload._lastSaved) showSync('saved', payload._lastSaved);
+    const commit = async () => {
+        let committed, committedRevision;
+        try {
+            await storeTools.runTransaction(scheduleRef.firestore, async tx => {
+                const snap = await tx.get(scheduleRef);
+                const remote = syncTools.unpack(snap.data(), initialSchedule);
+                committed = replace ? after : syncTools.mergeEdit(edit.before, after, remote);
+                committedRevision = (snap.data()?._revision || 0) + 1;
+                tx.set(scheduleRef, { ...syncTools.pack(committed), _revision: committedRevision });
+            });
+            if (committedRevision >= revision) {
+                revision = committedRevision;
+                latestRemote = committed;
+            }
+            if (edits.length === 1) showSync('saved', Date.now());
+        } catch (error) {
+            showSync('error');
+            throw error;
+        } finally {
+            edits = edits.filter(item => item !== edit);
+            refreshSharedState();
+        }
     };
-    pendingSave = pendingSave.catch(() => {}).then(write);
-    pendingSave.catch(() => showSync('error'));
+    pendingSave = pendingSave.catch(() => {}).then(commit);
+    pendingSave.catch(() => {});
     return pendingSave;
 }
+
+function configureRoom() {
+    const form = document.getElementById('room-settings');
+    form.reset();
+    form.elements.school.value = currentRoom.name;
+    document.getElementById('room-dialog').showModal();
+}
+document.getElementById('room-settings').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button:not([type])');
+    button.disabled = true;
+    try {
+        const { roomAction } = await import('./auth.js');
+        await roomAction('configureSchoolRoom', { target: scheduleRef.parent.parent.path, name: form.elements.school.value, password: form.elements.password.value });
+        form.reset();
+        form.closest('dialog').close();
+        alert('공동 접속을 설정했습니다. 참여자에게 학교명과 비밀번호를 전달해 주세요.');
+    } catch (error) {
+        alert(error.code === 'functions/already-exists' ? '사용 중인 학교명입니다. 구분할 이름을 덧붙여 주세요.' : '설정하지 못했습니다. 다시 시도해 주세요.');
+    } finally { button.disabled = false; }
+});

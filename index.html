@@ -29,6 +29,15 @@
             </div>
             <div class="flex items-center gap-2">
                 <button onclick="resetSchoolSchedule()" class="text-xs text-red-700">우리 학교 시간표 초기화</button>
+                <button hidden id="share-room" onclick="configureRoom()" class="text-xs">공동 접속 설정</button>
+                <dialog id="room-dialog" class="rounded p-5">
+                    <form id="room-settings" class="space-y-3">
+                        <label>공동 접속 학교명<input name="school" maxlength="80" required class="block border p-2"></label>
+                        <label>공동 비밀번호 (10자 이상)<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="new-password" class="block border p-2"></label>
+                        <p class="text-sm">다시 설정하면 참여자는 새 비밀번호로 접속해야 합니다.</p>
+                        <button type="button" onclick="this.closest('dialog').close()">취소</button> <button>저장</button>
+                    </form>
+                </dialog>
                 <a hidden id="alternate-schedule" class="text-xs text-blue-700"></a>
                 <button onclick="logout()" class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded border border-gray-200 hover:bg-gray-200 transition">
                     <i class="fa-solid fa-sign-out-alt mr-1"></i>로그아웃

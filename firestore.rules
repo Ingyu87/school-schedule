@@ -6,6 +6,21 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true;
     }
+    function assigned(school) {
+      let staff = /databases/$(database)/documents/schoolStaff/$(request.auth.token.email);
+      return exists(staff) && get(staff).data.school == school;
+    }
+    function roomAccess(target) {
+      let session = get(/databases/$(database)/documents/roomSessions/$(request.auth.uid)).data;
+      return session.target == target && session.expires > request.time
+        && get(/databases/$(database)/documents/sharedRooms/$(session.room)).data.version == session.version;
+    }
+    function guest(target) {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous' && roomAccess(target);
+    }
+    match /roomSessions/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
     match /workspaces/{uid} {
       function owner() {
         return googleStaff() && request.auth.uid == uid;
@@ -15,16 +30,15 @@ service cloud.firestore {
         && request.resource.data.school is string
         && request.resource.data.school.size() > 0 && request.resource.data.school.size() <= 80;
       match /data/schedule {
-        allow get, create, update: if owner()
-          && exists(/databases/$(database)/documents/workspaces/$(uid));
+        allow get, create, update: if (owner() && exists(/databases/$(database)/documents/workspaces/$(uid)))
+          || guest('workspaces/' + uid);
       }
     }
     match /schoolStaff/{email} {
       allow get: if googleStaff() && request.auth.token.email == email;
     }
     match /schools/{school}/data/schedule {
-      allow get, create, update: if googleStaff()
-        && get(/databases/$(database)/documents/schoolStaff/$(request.auth.token.email)).data.school == school;
+      allow get, create, update: if (googleStaff() && assigned(school)) || guest('schools/' + school);
     }
   }
 }

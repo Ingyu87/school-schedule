@@ -1043,7 +1043,7 @@ function checkAllConflicts(classKey, row, col, source, sourceIdx) {
 
 window.addTeacher = function() { 
     state.teachers.push({
-        id: state.teachers.length + 1, 
+        id: Date.now() * 1024 + crypto.getRandomValues(new Uint16Array(1))[0] % 1024,
         name: '신규', 
         assignments: [], 
         schedule: grid(7,5)
