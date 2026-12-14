@@ -40,10 +40,10 @@ export async function assignedSchool(user) {
 
 const loginButton = document.getElementById('google-login');
 if (loginButton) {
+    document.getElementById('browser-guide').hidden = !/KAKAOTALK/i.test(navigator.userAgent);
     if (new URLSearchParams(location.search).has('setup')) {
         document.getElementById('join-room').hidden = true;
         loginButton.textContent = 'Google 로그인 후 공동 비밀번호 설정';
-        document.getElementById('first-setup').parentElement.textContent = '담당자 계정으로 로그인하면 학교명과 공동 비밀번호를 설정할 수 있습니다.';
     }
     loginButton.addEventListener('click', async () => {
         loginButton.disabled = true;
@@ -57,6 +57,8 @@ if (loginButton) {
                 location.replace('index.html' + location.search);
                 return;
             }
+            document.getElementById('owner-entry').hidden = true;
+            document.getElementById('join-room').hidden = true;
             document.getElementById('new-workspace').hidden = false;
             document.getElementById('workspace-name').focus();
             status.textContent = user.email + ' 계정으로 로그인했습니다.';
@@ -80,7 +82,7 @@ document.getElementById('new-workspace')?.addEventListener('submit', async event
         await runTransaction(db, async tx => {
             if (!(await tx.get(ref)).exists()) tx.set(ref, { school: name });
         });
-        location.replace('index.html' + location.search);
+        location.replace('index.html?setup=1');
     } catch {
         document.getElementById('login-status').textContent = '새 시간표를 만들지 못했습니다. 다시 시도해 주세요.';
     }

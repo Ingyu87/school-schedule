@@ -350,7 +350,7 @@ body:has(#join-room){background:#eff3f9;border-top:8px solid #2457d6}
 body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shadow:0 8px 28px #203e6c12}
 #join-room label{display:block;color:#273e61;font-weight:600;text-align:left}
 #join-room input{margin-top:3px}
-#google-login{background:#f2f6ff;color:#214d9a;border:1px solid #b8caec}
+#google-login{background:#5138c9;color:white;border:1px solid #4932b6}
 .demo-open{padding:6px 12px;border:1px solid #b9c9e4;background:white;color:#2454bd;border-radius:4px;font-size:13px;font-weight:600}
 #demo-dialog{width:min(490px,94vw);padding:0;border:1px solid #b9c9df;border-radius:7px;color:#193352}
 #demo-dialog::backdrop{background:#13233e77}#demo-dialog header,#demo-dialog footer{display:flex;align-items:center;gap:9px;padding:12px 16px;background:#f1f5fc}#demo-dialog header strong,#demo-status{margin-right:auto}
