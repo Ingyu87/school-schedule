@@ -531,7 +531,7 @@ window.downloadExcel = function() {
         
         // 열 너비 설정
         ws['!cols'] = [
-            { wch: 8 },  // 교시
+            { wch: 24 }, // 교시
             { wch: 12 }, // 월
             { wch: 12 }, // 화
             { wch: 12 }, // 수
@@ -539,7 +539,7 @@ window.downloadExcel = function() {
             { wch: 12 }  // 금
         ];
         
-        const sheetName = k.replace('학년-', '').replace('반', '반');
+        const sheetName = k.replace('학년-', '-');
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
         
         const fileName = `${k.replace('-', '')}_시간표_${new Date().toISOString().split('T')[0]}.xlsx`;

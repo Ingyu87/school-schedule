@@ -1,3 +1,18 @@
+function exportName(value) {
+    return String(value || '').replace(/[\\/:*?"<>|\[\]\x00-\x1f]/g, '_').trim() || '시간표';
+}
+
+function uniqueSheetName(workbook, value) {
+    const base = exportName(value).replace(/^'+|'+$/g, '') || '시간표';
+    const used = new Set(workbook.SheetNames.map(name => name.toLowerCase()));
+    let name = base.slice(0, 31);
+    for (let i = 2; used.has(name.toLowerCase()); i++) {
+        const suffix = ' (' + i + ')';
+        name = base.slice(0, 31 - suffix.length) + suffix;
+    }
+    return name;
+}
+
 // 전교 기준 시간표 엑셀 생성
 
 window.generateFinalExcel = function() {
@@ -110,7 +125,8 @@ window.generateFinalExcel = function() {
         XLSX.utils.book_append_sheet(wb, ws, '전교 기준 시간표');
         
         // 파일 다운로드
-        const fileName = `가동초_전교기준시간표_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        const school = exportName(document.getElementById('school-name-display').textContent);
+        const fileName = `${school}_전교기준시간표_${new Date().toISOString().slice(0, 10)}.xlsx`;
         XLSX.writeFile(wb, fileName);
         
         showAlert('전교 기준 시간표 엑셀 파일이 생성되었습니다!', 'success');
@@ -348,11 +364,9 @@ function parseScheduleEntries(cellValue) {
 // 시설 시간표 엑셀 생성
 window.downloadFacilityExcel = function(type) {
     // state에서 시설 이름 가져오기
-    const facilityFullName = state.facilityNames?.[type] || (type === 'gym' ? '느티홀 (체육관)' : '글샘터 (도서관)');
-    const facilityName = type === 'gym' ? '체육관' : '도서관';
-    const facilityNameEng = type === 'gym' ? '체육관' : '도서관';
-    const fileName = facilityFullName.replace(/[()]/g, ''); // 괄호 제거
-    
+    const facilityName = state.facilityNames?.[type] || type;
+    const fileName = exportName(facilityName);
+
     try {
         const wb = XLSX.utils.book_new();
         // 교시 레이블 (엑셀용 텍스트만)
@@ -364,7 +378,7 @@ window.downloadFacilityExcel = function(type) {
         // 각 교시별 데이터
         const facility = state.facilities[type];
         if (!facility) {
-            showAlert(`${facilityName} 시간표 데이터가 없습니다.`, 'error');
+            showAlert('시설 시간표 데이터가 없습니다.', 'error');
             return;
         }
         
@@ -389,14 +403,14 @@ window.downloadFacilityExcel = function(type) {
             { wch: 15 }  // 금
         ];
         
-        const sheetName = facilityNameEng;
+        const sheetName = uniqueSheetName(wb, facilityName);
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
         
         const fileDate = new Date().toISOString().split('T')[0];
         const finalFileName = `${fileName}_시간표_${fileDate}.xlsx`;
         XLSX.writeFile(wb, finalFileName);
         
-        showAlert(`${facilityName} 시간표가 저장되었습니다!`, 'success');
+        showAlert('시설 시간표를 저장했습니다.', 'success');
     } catch (error) {
         console.error('엑셀 생성 오류:', error);
         showAlert('엑셀 파일 생성 중 오류가 발생했습니다.', 'error');

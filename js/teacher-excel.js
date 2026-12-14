@@ -23,12 +23,12 @@ window.downloadTeacherExcel = function(teacherIdx) {
             { wch: 12 }  // 금
         ];
         
-        XLSX.utils.book_append_sheet(wb, ws, teacher.name);
+        XLSX.utils.book_append_sheet(wb, ws, uniqueSheetName(wb, teacher.name));
         
-        const fileName = `${teacher.name}_시간표_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        const fileName = `${exportName(teacher.name)}_시간표_${new Date().toISOString().slice(0, 10)}.xlsx`;
         XLSX.writeFile(wb, fileName);
         
-        showAlert(`${teacher.name} 시간표가 저장되었습니다!`, 'success');
+        showAlert('전담교사 시간표를 저장했습니다.', 'success');
     } catch (error) {
         console.error('엑셀 생성 오류:', error);
         showAlert('엑셀 파일 생성 중 오류가 발생했습니다.', 'error');
@@ -56,7 +56,7 @@ window.generateAllTeachersExcel = function() {
             ];
             
             // 시트 이름은 교사 이름 (최대 31자)
-            const sheetName = teacher.name.substring(0, 31);
+            const sheetName = uniqueSheetName(wb, teacher.name);
             XLSX.utils.book_append_sheet(wb, ws, sheetName);
         });
         
