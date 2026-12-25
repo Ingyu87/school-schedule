@@ -17,7 +17,12 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export { signOut, onAuthStateChanged };
 
+export async function checkAllowance() {
+    const r=await fetch('/api/class-budget',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(8500)});
+    if(r.status!==204)throw new Error('지금은 시간표를 동기화할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+}
 export async function assignedSchool(user) {
+    if (user) await checkAllowance();
     if (user?.isAnonymous) {
         const session = (await getDocFromServer(doc(db, 'roomSessions', user.uid))).data();
         if (!session || session.expires.toMillis() <= Date.now()) return null;
@@ -79,6 +84,7 @@ document.getElementById('new-workspace')?.addEventListener('submit', async event
     if (!name || !user) return;
     const ref = doc(db, 'workspaces', user.uid);
     try {
+        await checkAllowance();
         await runTransaction(db, async tx => {
             if (!(await tx.get(ref)).exists()) tx.set(ref, { school: name });
         });
@@ -90,6 +96,7 @@ document.getElementById('new-workspace')?.addEventListener('submit', async event
 
 export async function roomAction(action, data) {
     const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js');
+    await checkAllowance();
     return httpsCallable(getFunctions(app, 'asia-northeast3'), action)(data);
 }
 document.getElementById('join-room')?.addEventListener('submit', async event => {

@@ -13,7 +13,7 @@ const initialSchedule = structuredClone(state);
 let currentRoom;
 
 async function initFirebase() {
-    const { auth, db, assignedSchool, onAuthStateChanged } = await import('./auth.js');
+    const { auth, db, assignedSchool, onAuthStateChanged } = await import('./auth.js?v=20261226');
     syncTools = await import('./collaboration.mjs');
     storeTools = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
     await auth.authStateReady();
@@ -109,6 +109,8 @@ function saveData(changes, replace = false) {
     const commit = async () => {
         let committed, committedRevision;
         try {
+            const {checkAllowance}=await import('./auth.js?v=20261226');
+            await checkAllowance();
             await storeTools.runTransaction(scheduleRef.firestore, async tx => {
                 const snap = await tx.get(scheduleRef);
                 const remote = syncTools.unpack(snap.data(), initialSchedule);
@@ -162,7 +164,7 @@ document.getElementById('room-settings').addEventListener('submit', async event 
     const button = form.querySelector('button:not([type])');
     button.disabled = true;
     try {
-        const { roomAction } = await import('./auth.js');
+        const { roomAction } = await import('./auth.js?v=20261226');
         await roomAction('configureSchoolRoom', { target: scheduleRef.parent.parent.path, name: form.elements.school.value, password: form.elements.password.value });
         form.reset();
         form.closest('dialog').close();

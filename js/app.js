@@ -123,7 +123,7 @@ window.logout = async function() {
     } catch {
         if (!confirm('저장하지 못한 변경 사항이 있습니다. 그래도 로그아웃할까요?')) return;
     }
-    const { auth, signOut } = await import('./auth.js');
+    const { auth, signOut } = await import('./auth.js?v=20261226');
     await signOut(auth);
     location.replace('login.html');
 };
