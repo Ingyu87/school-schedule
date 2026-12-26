@@ -659,6 +659,7 @@ window.toggleClassCompletion = function() {
     }
     
     saveData({ timetableCompletion: state.timetableCompletion });
+    updateClassCompletionCheckbox();
     renderClassCompletionPanel();
     updateTabAccessibility();
     renderEditorGrid();

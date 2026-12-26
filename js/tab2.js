@@ -1196,11 +1196,10 @@ window.toggleTeacherTimetable = function(idx) {
                     <h3 class="text-xl font-bold">${t.name} 시간표</h3>
                     <span class="text-sm ${scheduleHrs>=targetHrs && targetHrs > 0 ?'text-green-600':'text-orange-600'}">${scheduleHrs}/${targetHrs}시간</span>
                 </div>
-                <button data-preview onclick="document.getElementById('teacher-timetable-modal').remove()" class="text-gray-400 hover:text-gray-600">
-                    <i class="fa-solid fa-times text-2xl"></i>
+                <button data-preview onclick="document.getElementById('teacher-timetable-modal').remove()" class="close-teacher-grid" type="button">닫기
                 </button>
             </div>
-            <div class="p-4 flex gap-4">
+            <div class="teacher-grid-layout p-4 flex gap-4">
                 <div class="flex-1">
                     <table class="w-full border-collapse border">
                         <thead>

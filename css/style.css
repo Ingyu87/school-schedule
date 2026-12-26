@@ -425,3 +425,20 @@ body:has(#join-room)>div>div{border:1px solid #bfccdf;border-radius:6px;box-shad
  .tab-btn { font-size:14px }
  #teacher-setup-list button,.teacher-reset summary { min-height:38px }
 }
+#teacher-timetable-modal .close-teacher-grid {
+ display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:40px;
+ font-size:14px;font-weight:700;color:#244068;background:#edf3fd;border-radius:6px
+}
+@media(max-width:760px), (max-height:500px) and (max-width:950px) {
+ #teacher-timetable-modal .teacher-grid-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
+ #teacher-timetable-modal .teacher-grid-layout>div {width:100%;min-width:0}
+ #teacher-timetable-modal .teacher-grid-layout>div:last-child {grid-row:1;border-left:0;padding-left:0}
+ #teacher-timetable-modal .teacher-grid-layout [id^="teacher-palette-"] {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:5px;max-height:19dvh;overflow-y:auto}
+ #teacher-timetable-modal [onclick^="selectTeacherClass"] {display:flex;align-items:center;min-height:40px}
+ #teacher-timetable-modal th,#teacher-timetable-modal td {padding:3px 1px;text-align:center;overflow-wrap:anywhere}
+ #teacher-timetable-modal th:first-child {width:66px}
+ #teacher-timetable-modal td:first-child {line-height:1.2}
+ #teacher-timetable-modal td:first-child span {color:#586981}
+ #teacher-timetable-modal td[data-grid]>div {min-height:44px;height:auto;font-size:13px;line-height:1.25}
+ #teacher-timetable-modal>div>.sticky {padding:7px 10px}
+}
